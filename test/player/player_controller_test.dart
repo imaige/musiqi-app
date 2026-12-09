@@ -137,6 +137,25 @@ void main() {
     await c.onInterruption(begin: false, shouldResume: true);
     expect(b.playing, isFalse);
   });
+
+  test('release_if_current_stops_playback', () async {
+    await c.playTracks([t('1'), t('2')]);
+    await c.releaseIfCurrent(t('2'));
+    expect(b.log.contains('stop'), isFalse);
+    await c.releaseIfCurrent(t('1'));
+    expect(b.log.last, 'stop');
+    await tick();
+    expect(last.playing, isFalse);
+  });
+
+  test('on_track_started_called', () async {
+    final started = <String>[];
+    c = PlayerController(
+        backend: b, source: src, cache: StreamCache(), onTrackStarted: (tr) => started.add(tr.id));
+    await c.playTracks([t('1'), t('2')]);
+    await c.next();
+    expect(started, ['1', '2']);
+  });
 }
 
 class _FailSource implements MusicSource {

@@ -1,26 +1,52 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
+import '../net/connectivity.dart';
+import 'home_screen.dart';
+import 'library_screen.dart';
 import 'mini_player.dart';
 import 'search_screen.dart';
 
-/// Bottom navigation + mini player. Home and Library screens are wired
-/// in by later tasks through [homeTabs].
-class HomeShell extends StatefulWidget {
+/// Bottom navigation + mini player + offline banner.
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   int _tab = 1;
 
   @override
   Widget build(BuildContext context) {
-    final tabs = homeTabs();
+    final online = isOnline(ref);
     return Scaffold(
-      body: IndexedStack(index: _tab, children: tabs),
+      body: Column(children: [
+        if (!online)
+          Material(
+            color: Colors.orange.shade900,
+            child: const SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                child: Row(children: [
+                  Icon(Icons.cloud_off, size: 16),
+                  SizedBox(width: 8),
+                  Expanded(child: Text(S.offlineBanner, style: TextStyle(fontSize: 13))),
+                ]),
+              ),
+            ),
+          ),
+        Expanded(
+          child: IndexedStack(index: _tab, children: [
+            const HomeScreen(),
+            online ? const SearchScreen() : const Center(child: Text(S.searchOffline)),
+            const LibraryScreen(),
+          ]),
+        ),
+      ]),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
         const MiniPlayer(),
         NavigationBar(
@@ -36,9 +62,3 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 }
-
-List<Widget> homeTabs() => const [
-      Center(child: Text(S.navHome)),
-      SearchScreen(),
-      Center(child: Text(S.navLibrary)),
-    ];

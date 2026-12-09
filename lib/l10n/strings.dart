@@ -30,6 +30,7 @@ abstract final class S {
   static const downloadAll = 'Hamisini yukle';
   static const playAll = 'Hamisini cal';
   static const empty = 'Hele bos';
+  static const searchOffline = 'Axtaris ucun internet lazimdir';
   static const offlineBanner = 'Offline: yalniz yuklenen mahnilar calinir';
   static const notDownloadedOffline = 'Bu mahni yuklenmeyib, internet lazimdir';
   static const updateAvailable = 'Yeni versiya var';

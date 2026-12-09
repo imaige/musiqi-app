@@ -10,6 +10,7 @@ import '../helpers/fakes.dart';
 void main() {
   testWidgets('search_shows_results_and_tap_plays', (tester) async {
     final h = Harness(results: [t('1'), t('2')]);
+    await tester.runAsync(h.withLibrary);
     await h.pump(tester, const HomeShell());
     await tester.tap(find.text(S.navSearch));
     await tester.pumpAndSettle();
@@ -25,6 +26,7 @@ void main() {
     // mini player shows current track
     expect(find.byKey(const Key('mini-title')), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('mini-title'))).data, 'T2');
+    await tester.runAsync(h.dispose);
   });
 
   testWidgets('search_zero_results_message', (tester) async {

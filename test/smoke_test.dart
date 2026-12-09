@@ -8,8 +8,10 @@ import 'helpers/app_harness.dart';
 void main() {
   testWidgets('app_shows_navigation', (tester) async {
     final h = Harness();
+    await tester.runAsync(h.withLibrary);
     await tester.pumpWidget(ProviderScope(overrides: h.overrides, child: const MusiqiApp()));
     expect(find.text(S.navSearch), findsWidgets);
     expect(find.text(S.navLibrary), findsWidgets);
+    await tester.runAsync(h.dispose);
   });
 }

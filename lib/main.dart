@@ -1,24 +1,48 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
+import 'data/db.dart';
+import 'data/library_repo.dart';
+import 'download/download_service.dart';
 import 'l10n/strings.dart';
+import 'library/providers.dart';
 import 'player/player_setup.dart';
 import 'source/providers.dart';
 import 'source/stream_cache.dart';
 import 'source/youtube_source.dart';
 import 'ui/home_shell.dart';
+import 'ui/library_track_actions.dart';
 import 'ui/theme.dart';
+import 'ui/track_actions.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final source = YoutubeSource.create();
   final cache = StreamCache();
-  final controller = await setupPlayer(source: source, cache: cache);
+  final repo = await LibraryRepo.open(AppDb.open());
+  final controller = await setupPlayer(
+    source: source,
+    cache: cache,
+    localPathFor: repo.localPathFor,
+    onTrackStarted: repo.addHistory,
+  );
+  final downloads = DownloadService(
+    repo: repo,
+    source: source,
+    fetcher: DioFileFetcher(Dio()),
+    baseDir: getApplicationDocumentsDirectory,
+    beforeDelete: controller.releaseIfCurrent,
+  );
   runApp(ProviderScope(
     overrides: [
       musicSourceProvider.overrideWithValue(source),
       streamCacheProvider.overrideWithValue(cache),
       playerControllerProvider.overrideWithValue(controller),
+      libraryRepoProvider.overrideWithValue(repo),
+      downloadServiceProvider.overrideWithValue(downloads),
+      trackActionsProvider.overrideWithValue(const LibraryTrackActions()),
     ],
     child: const MusiqiApp(),
   ));

@@ -149,6 +149,14 @@ class PlayerController {
     _emit(_copy(playing: false));
   }
 
+  /// Stops playback if [t] is the current track, so its file can be deleted.
+  Future<void> releaseIfCurrent(Track t) async {
+    if (current != t) return;
+    _loadToken++;
+    await backend.stop();
+    _emit(_copy(playing: false, loading: false));
+  }
+
   Future<void> togglePlay() => _s.playing ? pause() : play();
 
   Future<void> seek(Duration d) => backend.seek(d);
