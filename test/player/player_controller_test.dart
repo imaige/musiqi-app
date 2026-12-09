@@ -220,6 +220,19 @@ void main() {
     expect(src.resolvedIds, ['1']);
   });
 
+  test('switching_stops_old_track_while_resolving', () async {
+    await c.playTracks([t('1'), t('2'), t('3'), t('4'), t('5'), t('6')]);
+    await tick();
+    expect(b.isPlaying, isTrue);
+    src.gate = Completer<void>();
+    final f = c.jumpTo(5); // track 6: not prefetched, resolve hangs
+    await tick();
+    expect(b.isPlaying, isFalse, reason: 'old song must not keep playing');
+    src.gate!.complete();
+    await f;
+    expect(b.isPlaying, isTrue);
+  });
+
   test('resolve_timeout_reports_error', () async {
     src.gate = Completer<void>();
     c = make(timeout: const Duration(milliseconds: 30));

@@ -8,10 +8,23 @@ class FakeEngine implements JsEngine {
   final runs = <String>[];
   final prepared = <String>{};
   Map<String, dynamic> Function(List reqs)? answer;
+  bool helpers = false; // set by the setup script, lost on a WebView reset
+
+  /// Simulates iOS killing the WebView content process.
+  void reset() {
+    helpers = false;
+    prepared.clear();
+  }
 
   @override
   Future<String> run(String js) async {
     runs.add(js);
+    if (js.contains('globalThis.__musiqiSolve = function')) {
+      helpers = true;
+      return 'undefined';
+    }
+    if (js == 'typeof globalThis.__musiqiSolve') return helpers ? 'function' : 'undefined';
+    if (!helpers && js.startsWith('__musiqi')) throw Exception('ReferenceError: __musiqi not defined');
     final has = RegExp(r'^__musiqiHas\((.+)\)$').firstMatch(js);
     if (has != null) return prepared.contains(jsonDecode(has.group(1)!)) ? 'true' : 'false';
     final solve = RegExp(r'^__musiqiSolve\((.+)\)$', dotAll: true).firstMatch(js);
@@ -44,6 +57,7 @@ void main() {
     engine = FakeEngine();
     playerLoads = 0;
     solver = EjsSolver(engine, () async => const EjsScripts(lib: 'var lib={};', core: 'var jsc={};'));
+    expect(engine.helpers, isFalse);
   });
 
   Future<String> player() async {
@@ -97,5 +111,14 @@ void main() {
           ]
         };
     expect(() => solver.solve('/p', player, n: 'N1'), throwsA(isA<EjsException>()));
+  });
+
+  test('rebuilds_after_engine_lost_state', () async {
+    await solver.solve('/p', player, n: 'N1');
+    engine.reset();
+    final r = await solver.solve('/p', player, n: 'N2');
+    expect(r.n, 'n:N2');
+    expect(engine.runs.where((s) => s.contains('var jsc={};')), hasLength(2));
+    expect(playerLoads, 2, reason: 'preprocessed player was lost too');
   });
 }

@@ -26,6 +26,9 @@ class WebViewJsEngine implements JsEngine {
         _controller = c;
         if (!loaded.isCompleted) loaded.complete();
       },
+      // iOS kills the content process under memory pressure: start over on
+      // the next run (EjsSolver then reloads its scripts).
+      onWebContentProcessDidTerminate: (_) => _reset(),
     );
     await _view!.run();
     await loaded.future.timeout(const Duration(seconds: 20));
@@ -40,8 +43,18 @@ class WebViewJsEngine implements JsEngine {
       await dispose();
       rethrow;
     }
-    final r = await _controller!.evaluateJavascript(source: js).timeout(timeout);
-    return r == null ? 'undefined' : r.toString();
+    try {
+      final r = await _controller!.evaluateJavascript(source: js).timeout(timeout);
+      return r == null ? 'undefined' : r.toString();
+    } on TimeoutException {
+      await _reset(); // a hung WebView is replaced on the next run
+      rethrow;
+    }
+  }
+
+  Future<void> _reset() async {
+    _ready = null;
+    await dispose();
   }
 
   Future<void> dispose() async {

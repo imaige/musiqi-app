@@ -186,6 +186,8 @@ class PlayerController {
     if (cur == null) return;
     final token = ++_loadToken;
     _emit(_copy(loading: true, clearError: true));
+    // The old song must not keep playing while (or after failing) to load.
+    if (backend.playing) await backend.stop();
     if (!await _setSource(cur, token: token)) return;
     if (token != _loadToken) return; // user skipped meanwhile
     onTrackStarted?.call(cur);

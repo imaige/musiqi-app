@@ -82,6 +82,12 @@ globalThis.__musiqiSolve = function (p, player, reqs) {
     if (reqs.isEmpty) return (sig: null, n: null);
     try {
       await _ensureSetup();
+      // iOS may kill the WebView content process (memory); the page then
+      // reloads empty. Rebuild the helpers when they are gone.
+      if (await engine.run('typeof globalThis.__musiqiSolve') != 'function') {
+        _setup = null;
+        await _ensureSetup();
+      }
     } catch (e) {
       _setup = null;
       throw EjsException('setup failed: $e');
