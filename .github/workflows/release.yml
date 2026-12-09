@@ -134,7 +134,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -145,7 +145,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v$VERSION" dist/* --target "${{ github.sha }}" --title "MusiqiApp $VERSION" --notes "${{ github.event.head_commit.message || 'manual build' }}"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" dist/* --clobber   # re-run of a half-published release
+          else
+            gh release create "v$VERSION" dist/* --target "${{ github.sha }}" --title "MusiqiApp $VERSION" --notes "${{ github.event.head_commit.message || 'manual build' }}"
+          fi
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -166,5 +170,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # deploy-pages sometimes cannot see the just-uploaded artifact yet
+      # ("No artifacts named github-pages"): wait, and retry once.
+      - run: sleep 20
       - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
