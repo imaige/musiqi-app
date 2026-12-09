@@ -7,6 +7,8 @@ abstract class AudioBackend {
   Future<void> seek(Duration d);
   Future<void> stop();
   Duration get position;
+  Stream<Duration> get positionStream;
+  Duration? get duration;
   bool get playing;
 
   /// Fires when the current track ends.

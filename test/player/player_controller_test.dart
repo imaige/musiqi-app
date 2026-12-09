@@ -1,71 +1,12 @@
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musiqi_app/l10n/strings.dart';
-import 'package:musiqi_app/player/audio_backend.dart';
+import '../helpers/fakes.dart';
 import 'package:musiqi_app/player/player_controller.dart';
 import 'package:musiqi_app/player/queue_state.dart';
 import 'package:musiqi_app/source/music_source.dart';
 import 'package:musiqi_app/source/stream_cache.dart';
 import 'package:musiqi_app/source/track.dart';
 
-class FakeBackend implements AudioBackend {
-  final log = <String>[];
-  Duration pos = Duration.zero;
-  bool isPlaying = false;
-  final _completed = StreamController<void>.broadcast();
-  final _errors = StreamController<Object>.broadcast();
-  @override
-  Stream<void> get completed => _completed.stream;
-  @override
-  Stream<Object> get errors => _errors.stream;
-  @override
-  Duration get position => pos;
-  @override
-  bool get playing => isPlaying;
-  @override
-  Future<void> setUrl(Uri url) async => log.add('url:$url');
-  @override
-  Future<void> setFile(String path) async => log.add('file:$path');
-  @override
-  Future<void> play() async {
-    isPlaying = true;
-    log.add('play');
-  }
-  @override
-  Future<void> pause() async {
-    isPlaying = false;
-    log.add('pause');
-  }
-  @override
-  Future<void> seek(Duration d) async {
-    pos = d;
-    log.add('seek:${d.inSeconds}');
-  }
-  @override
-  Future<void> stop() async {
-    isPlaying = false;
-    log.add('stop');
-  }
-  void complete() => _completed.add(null);
-  void fail(Object e) => _errors.add(e);
-}
-
-class FakeSource implements MusicSource {
-  int resolves = 0;
-  Duration life = const Duration(hours: 1);
-  DateTime Function() now = DateTime.now;
-  @override
-  Future<List<Track>> search(String query) async => [];
-  @override
-  Future<ResolvedStream> resolveStream(String id) async {
-    resolves++;
-    return ResolvedStream(
-        url: Uri.parse('https://s/$id/$resolves'), mimeType: 'audio/mp4', expiresAt: now().add(life));
-  }
-}
-
-Track t(String id) => Track(id: id, source: 'yt', title: 'T$id', artist: 'A');
 
 Future<void> tick() => Future<void>.delayed(Duration.zero);
 
@@ -116,18 +57,18 @@ void main() {
     expect(c.current, t('2'));
     expect(b.playing, isFalse);
     // repeat all wraps
-    c.setRepeat(RepeatMode.all);
+    c.setRepeat(PlayRepeat.all);
     await c.next();
     expect(c.current, t('1'));
     // repeat one restarts same track on completion
-    c.setRepeat(RepeatMode.one);
+    c.setRepeat(PlayRepeat.one);
     b.log.clear();
     b.complete();
     await tick();
     expect(c.current, t('1'));
     expect(b.log, containsAllInOrder(['seek:0', 'play']));
     // previous after 3s restarts, before 3s goes back
-    c.setRepeat(RepeatMode.off);
+    c.setRepeat(PlayRepeat.off);
     await c.next(); // now 2
     b.pos = const Duration(seconds: 10);
     await c.previous();

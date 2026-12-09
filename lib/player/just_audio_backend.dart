@@ -20,6 +20,12 @@ class JustAudioBackend implements AudioBackend {
   Duration get position => player.position;
 
   @override
+  Stream<Duration> get positionStream => player.positionStream;
+
+  @override
+  Duration? get duration => player.duration;
+
+  @override
   bool get playing => player.playing;
 
   @override

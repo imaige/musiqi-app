@@ -1,6 +1,6 @@
 import '../source/track.dart';
 
-enum RepeatMode { off, one, all }
+enum PlayRepeat { off, one, all }
 
 class QueueState {
   const QueueState({
@@ -9,7 +9,7 @@ class QueueState {
     this.playing = false,
     this.loading = false,
     this.shuffle = false,
-    this.repeat = RepeatMode.off,
+    this.repeat = PlayRepeat.off,
     this.error,
   });
 
@@ -18,7 +18,7 @@ class QueueState {
   final bool playing;
   final bool loading;
   final bool shuffle;
-  final RepeatMode repeat;
+  final PlayRepeat repeat;
   final String? error;
 
   Track? get current => index >= 0 && index < queue.length ? queue[index] : null;

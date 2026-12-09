@@ -54,7 +54,7 @@ class PlayerController {
     bool? playing,
     bool? loading,
     bool? shuffle,
-    RepeatMode? repeat,
+    PlayRepeat? repeat,
     String? error,
     bool clearError = false,
   }) =>
@@ -90,7 +90,7 @@ class PlayerController {
     if (_s.queue.isEmpty) return;
     var i = _s.index + 1;
     if (i >= _s.queue.length) {
-      if (_s.repeat != RepeatMode.all) return;
+      if (_s.repeat != PlayRepeat.all) return;
       i = 0;
     }
     _emit(_copy(index: i));
@@ -127,7 +127,7 @@ class PlayerController {
     }
   }
 
-  void setRepeat(RepeatMode m) => _emit(_copy(repeat: m));
+  void setRepeat(PlayRepeat m) => _emit(_copy(repeat: m));
 
   Future<void> play() async {
     final cur = current;
@@ -209,12 +209,12 @@ class PlayerController {
   }
 
   Future<void> _onCompleted() async {
-    if (_s.repeat == RepeatMode.one) {
+    if (_s.repeat == PlayRepeat.one) {
       await backend.seek(Duration.zero);
       await backend.play();
       return;
     }
-    if (_s.index + 1 >= _s.queue.length && _s.repeat == RepeatMode.off) {
+    if (_s.index + 1 >= _s.queue.length && _s.repeat == PlayRepeat.off) {
       await backend.pause();
       await backend.seek(Duration.zero);
       _emit(_copy(playing: false));
