@@ -7,10 +7,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:musiqi_app/source/youtube_source.dart';
 
 void main() {
-  test('live_search_and_resolve', () async {
+  test('live_search', () async {
     final src = YoutubeSource.create();
     final r = await src.search('Coldplay Yellow');
     expect(r, isNotEmpty);
+    expect(r.first.title, isNotEmpty);
+    expect(r.first.duration, isNotNull);
+    src.close();
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  // YouTube refuses stream URLs to datacenter IPs (GitHub runners), so CI
+  // runs this one as a soft check. It must pass on a home / mobile network.
+  test('live_stream', () async {
+    final src = YoutubeSource.create();
+    final r = await src.search('Coldplay Yellow');
     final s = await src.resolveStream(r.first.id);
     expect(s.mimeType, 'audio/mp4');
     final http = HttpClient();
@@ -21,5 +31,5 @@ void main() {
     expect(res.statusCode, anyOf(200, 206));
     http.close();
     src.close();
-  }, timeout: const Timeout(Duration(minutes: 2)));
+  }, tags: ['live-stream'], timeout: const Timeout(Duration(minutes: 2)));
 }

@@ -21,8 +21,11 @@ jobs:
       - run: flutter pub get
       - run: dart run build_runner build -d
       - id: t
-        run: flutter test --tags live
+        run: flutter test --tags live --exclude-tags live-stream
         continue-on-error: true
+      - name: Stream check (soft, GitHub IPs are often blocked by YouTube)
+        run: flutter test --tags live-stream || echo "::warning::stream resolve failed from GitHub runner (expected on datacenter IPs)"
+
       - name: Report
         env:
           GH_TOKEN: ${{ github.token }}
