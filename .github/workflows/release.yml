@@ -103,10 +103,29 @@ jobs:
           name: windows
           path: dist/MusiqiApp-Setup.exe
 
-  publish:
+  # GITHUB_TOKEN may not tag a commit whose workflow files differ from
+  # main (HTTP 403 "Resource not accessible by integration"). If main moved
+  # on meanwhile (e.g. a Dependabot merge), skip: a newer run or the daily
+  # gate releases main.
+  latest:
     needs: [ios, windows]
-    # a broken Windows build must not block the iPhone release
     if: ${{ !cancelled() && needs.ios.result == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.l.outputs.ok }}
+    steps:
+      - id: l
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/${{ github.repository }}/commits/main" -q .sha)
+          if [ "$head" = "${{ github.sha }}" ]; then echo "ok=true"; else
+            echo "::notice::main moved to $head, release left to the next run"; echo "ok=false"; fi >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: [ios, windows, latest]
+    # a broken Windows build must not block the iPhone release
+    if: ${{ !cancelled() && needs.ios.result == 'success' && needs.latest.outputs.ok == 'true' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
