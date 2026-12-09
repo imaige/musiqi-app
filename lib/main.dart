@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -9,9 +13,12 @@ import 'download/download_service.dart';
 import 'l10n/strings.dart';
 import 'library/providers.dart';
 import 'player/player_setup.dart';
+import 'source/ejs_solver.dart';
 import 'source/providers.dart';
 import 'source/stream_cache.dart';
+import 'source/webview_js_engine.dart';
 import 'source/youtube_source.dart';
+import 'source/yt_assets.dart';
 import 'ui/home_shell.dart';
 import 'ui/library_track_actions.dart';
 import 'ui/theme.dart';
@@ -19,9 +26,18 @@ import 'ui/track_actions.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final source = YoutubeSource.create();
-  final cache = StreamCache();
   final docs = await getApplicationDocumentsDirectory();
+  final assets = YtAssets(
+    bundled: (n) => rootBundle.loadString('assets/yt/$n'),
+    remote: _pagesFile,
+    cacheDir: Directory('${docs.path}/yt'),
+  );
+  unawaited(assets.refresh());
+  final source = YoutubeSource.create(
+    solver: EjsSolver(WebViewJsEngine(), assets.scripts),
+    config: assets.config,
+  );
+  final cache = StreamCache();
   final repo = await LibraryRepo.open(AppDb.open(), basePath: docs.path);
   final controller = await setupPlayer(
     source: source,
@@ -47,6 +63,16 @@ Future<void> main() async {
     ],
     child: const MusiqiApp(),
   ));
+}
+
+/// Fresh YouTube helper files published with each release (GitHub Pages).
+Future<String?> _pagesFile(String name) async {
+  final r = await Dio(BaseOptions(
+    connectTimeout: const Duration(seconds: 5),
+    receiveTimeout: const Duration(seconds: 15),
+    responseType: ResponseType.plain,
+  )).get<String>('https://imaige.github.io/musiqi-app/yt/$name');
+  return r.statusCode == 200 ? r.data : null;
 }
 
 class MusiqiApp extends StatelessWidget {

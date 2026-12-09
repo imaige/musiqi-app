@@ -60,6 +60,13 @@ class PlayerScreen extends ConsumerWidget {
                       key: const Key('player-error'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.redAccent)),
+                  if (s.errorDetail?.isNotEmpty ?? false)
+                    Text(s.errorDetail!,
+                        key: const Key('player-error-detail'),
+                        textAlign: TextAlign.center,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white38, fontSize: 11)),
                 ],
                 const SizedBox(height: 16),
                 _Progress(c, cur.duration),

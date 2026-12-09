@@ -11,10 +11,14 @@ import '../helpers/fakes.dart';
 class FakeFetcher implements FileFetcher {
   bool failAudio = false;
   int audioCalls = 0;
+  final events = <String>[];
   @override
   Future<void> fetch(Uri url, File dest, {int? size, void Function(double)? onProgress}) async {
     final isArt = url.path.endsWith('.jpg') || url.host == 'img';
-    if (!isArt) audioCalls++;
+    if (!isArt) {
+      audioCalls++;
+      events.add('fetch');
+    }
     await dest.writeAsBytes([1, 2, 3]);
     onProgress?.call(0.5);
     if (!isArt && failAudio) throw const SocketException('lost');
@@ -43,11 +47,19 @@ void main() {
       fetcher: fetcher,
       baseDir: () async => dir,
       beforeDelete: (t) async => released.add(t.id),
+      delay: (d) async => fetcher.events.add('wait:${d.inSeconds}'),
     );
   });
   tearDown(() async {
     await db.close();
     await dir.delete(recursive: true);
+  });
+
+  test('download_waits_for_ad_time', () async {
+    source.wait = const Duration(seconds: 6);
+    await svc.download(t('1'));
+    expect(fetcher.events.first, startsWith('wait:'));
+    expect(fetcher.events.last, 'fetch');
   });
 
   test('download_writes_file_and_marks', () async {

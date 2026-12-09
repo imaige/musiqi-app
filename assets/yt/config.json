@@ -1,0 +1,10 @@
+{
+  "rev": 1,
+  "ejsVersion": "0.9.0",
+  "ytDlpVersion": "2026.12.06",
+  "tv": {
+    "clientVersion": "5.20260707",
+    "deviceModel": "UKS9800",
+    "userAgent": "Mozilla/5.0 (SMART-TV; Linux; Tizen 2.4.0) AppleWebKit/538.1 (KHTML, like Gecko) Version/2.4.0 TV Safari/538.1"
+  }
+}

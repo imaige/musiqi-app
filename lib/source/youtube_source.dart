@@ -1,53 +1,45 @@
 import 'package:dio/dio.dart';
-import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
+import 'ejs_solver.dart';
 import 'music_source.dart';
 import 'track.dart';
-import 'youtube_clients.dart';
-
-/// One audio stream offered by a client.
-class AudioCandidate {
-  const AudioCandidate({
-    required this.url,
-    required this.container,
-    required this.mimeType,
-    required this.bitrate,
-    this.sizeBytes,
-  });
-
-  final Uri url;
-  final String container; // 'mp4' | 'webm' | ...
-  final String mimeType;
-  final int bitrate; // bits per second
-  final int? sizeBytes;
-}
-
-/// Gives audio candidates for a video id from one named client.
-abstract class StreamFetcher {
-  Future<List<AudioCandidate>> candidates(String id, String client);
-}
+import 'tv_client.dart';
+import 'tv_resolver.dart';
 
 typedef SearchApi = Future<Map<String, dynamic>> Function(String query);
+typedef StreamResolver = Future<ResolvedStream> Function(String id);
 
-/// YouTube Music search (songs) + YouTube audio streams.
+/// YouTube Music search (songs) + YouTube audio streams via the TV client.
 class YoutubeSource implements MusicSource {
-  YoutubeSource({required this.searchApi, required this.fetcher, this.onClose});
+  YoutubeSource({required this.searchApi, required this.resolver, this.onClose});
 
-  factory YoutubeSource.create() {
-    final yt = YoutubeExplode();
-    final dio = Dio();
+  /// Real source. [solver] runs the EJS challenge solver; [config] gives
+  /// the TV client constants.
+  factory YoutubeSource.create({
+    required EjsSolver solver,
+    required Future<TvClientConfig> Function() config,
+  }) {
+    final dio = Dio(BaseOptions(
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 20),
+    ));
+    final tv = TvStreamResolver(
+      getText: (url, headers) async =>
+          (await dio.getUri<String>(url, options: Options(headers: headers, responseType: ResponseType.plain))).data ?? '',
+      postJson: (url, headers, body) async =>
+          (await dio.postUri<Map<String, dynamic>>(url, data: body, options: Options(headers: headers))).data ?? {},
+      solve: solver.solve,
+      config: config,
+    );
     return YoutubeSource(
       searchApi: (q) => ytmSearchRequest(dio, q),
-      fetcher: ExplodeStreamFetcher(yt),
-      onClose: () {
-        yt.close();
-        dio.close();
-      },
+      resolver: tv.resolve,
+      onClose: dio.close,
     );
   }
 
   final SearchApi searchApi;
-  final StreamFetcher fetcher;
+  final StreamResolver resolver;
   final void Function()? onClose;
 
   @override
@@ -58,38 +50,9 @@ class YoutubeSource implements MusicSource {
   }
 
   @override
-  Future<ResolvedStream> resolveStream(String id) async {
-    for (final client in youtubeClientOrder) {
-      try {
-        final mp4 = (await fetcher.candidates(id, client))
-            .where((c) => c.container == 'mp4')
-            .toList()
-          ..sort((a, b) => b.bitrate.compareTo(a.bitrate));
-        if (mp4.isEmpty) continue;
-        final best = mp4.first;
-        return ResolvedStream(
-          url: best.url,
-          mimeType: best.mimeType,
-          sizeBytes: best.sizeBytes,
-          expiresAt: expiryOf(best.url),
-        );
-      } catch (_) {
-        continue;
-      }
-    }
-    throw SourceUnavailableException('no playable stream for $id');
-  }
+  Future<ResolvedStream> resolveStream(String id) => resolver(id);
 
   void close() => onClose?.call();
-}
-
-/// Expiry = `expire` URL param, capped at now + 1 hour.
-DateTime expiryOf(Uri url) {
-  final cap = DateTime.now().add(const Duration(hours: 1));
-  final e = int.tryParse(url.queryParameters['expire'] ?? '');
-  if (e == null) return cap;
-  final t = DateTime.fromMillisecondsSinceEpoch(e * 1000);
-  return t.isBefore(cap) ? t : cap;
 }
 
 const _songsParam = 'EgWKAQIIAWoMEA4QChADEAQQCRAF';
@@ -174,31 +137,4 @@ Track? _parseItem(dynamic r) {
     duration: duration,
     thumbUrl: thumb,
   );
-}
-
-/// Real fetcher backed by youtube_explode_dart.
-class ExplodeStreamFetcher implements StreamFetcher {
-  ExplodeStreamFetcher(this.yt);
-  final YoutubeExplode yt;
-
-  static final _clients = <String, YoutubeApiClient>{
-    'android': YoutubeApiClient.android,
-    'androidSdkless': YoutubeApiClient.androidSdkless,
-  };
-
-  @override
-  Future<List<AudioCandidate>> candidates(String id, String client) async {
-    final c = _clients[client];
-    if (c == null) return [];
-    final m = await yt.videos.streams.getManifest(id, ytClients: [c], requireWatchPage: false);
-    return m.audioOnly
-        .map((s) => AudioCandidate(
-              url: s.url,
-              container: s.container.name,
-              mimeType: s.codec.mimeType,
-              bitrate: s.bitrate.bitsPerSecond,
-              sizeBytes: s.size.totalBytes,
-            ))
-        .toList();
-  }
 }

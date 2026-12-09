@@ -11,6 +11,7 @@ class QueueState {
     this.shuffle = false,
     this.repeat = PlayRepeat.off,
     this.error,
+    this.errorDetail,
   });
 
   final List<Track> queue;
@@ -20,6 +21,9 @@ class QueueState {
   final bool shuffle;
   final PlayRepeat repeat;
   final String? error;
+
+  /// Short technical cause of [error], shown small for remote debugging.
+  final String? errorDetail;
 
   Track? get current => index >= 0 && index < queue.length ? queue[index] : null;
 }

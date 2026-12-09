@@ -18,9 +18,12 @@ class PlayerController {
     this.localPathFor,
     DateTime Function()? now,
     this.onTrackStarted,
-  }) : _now = now ?? DateTime.now {
+    Future<void> Function(Duration)? delay,
+    this.resolveTimeout = const Duration(seconds: 20),
+  })  : _now = now ?? DateTime.now,
+        _delay = delay ?? Future<void>.delayed {
     _subs.add(backend.completed.listen((_) => _onCompleted()));
-    _subs.add(backend.errors.listen((_) => _fail(S.streamError)));
+    _subs.add(backend.errors.listen((e) => _fail(S.streamError, e)));
   }
 
   final AudioBackend backend;
@@ -29,6 +32,8 @@ class PlayerController {
   final String? Function(Track)? localPathFor;
   final void Function(Track)? onTrackStarted;
   final DateTime Function() _now;
+  final Future<void> Function(Duration) _delay;
+  final Duration resolveTimeout;
 
   final _subs = <StreamSubscription<Object?>>[];
   final _state = StreamController<QueueState>.broadcast();
@@ -56,6 +61,7 @@ class PlayerController {
     bool? shuffle,
     PlayRepeat? repeat,
     String? error,
+    String? errorDetail,
     bool clearError = false,
   }) =>
       QueueState(
@@ -66,6 +72,7 @@ class PlayerController {
         shuffle: shuffle ?? _s.shuffle,
         repeat: repeat ?? _s.repeat,
         error: clearError ? null : (error ?? _s.error),
+        errorDetail: clearError ? null : (errorDetail ?? _s.errorDetail),
       );
 
   Future<void> playTracks(List<Track> tracks, {int start = 0}) async {
@@ -179,15 +186,32 @@ class PlayerController {
     if (cur == null) return;
     final token = ++_loadToken;
     _emit(_copy(loading: true, clearError: true));
-    if (!await _setSource(cur)) return;
+    if (!await _setSource(cur, token: token)) return;
     if (token != _loadToken) return; // user skipped meanwhile
     onTrackStarted?.call(cur);
     await backend.play();
     _emit(_copy(playing: true, loading: false));
+    unawaited(_prefetchNext());
+  }
+
+  /// Resolves the next queued stream early, so its ad wait passes while
+  /// the current track plays.
+  Future<void> _prefetchNext() async {
+    final i = _s.index + 1;
+    final next = i < _s.queue.length
+        ? _s.queue[i]
+        : (_s.repeat == PlayRepeat.all && _s.queue.isNotEmpty ? _s.queue.first : null);
+    if (next == null || next == current) return;
+    if (localPathFor?.call(next) != null || cache.get(next.key) != null) return;
+    try {
+      cache.put(next.key, await source.resolveStream(next.id).timeout(resolveTimeout));
+    } catch (_) {
+      // played later through the normal path, which reports errors
+    }
   }
 
   /// Sets local file or resolved URL. Returns false on failure (state updated).
-  Future<bool> _setSource(Track t) async {
+  Future<bool> _setSource(Track t, {int? token}) async {
     final local = localPathFor?.call(t);
     try {
       if (local != null) {
@@ -197,23 +221,28 @@ class PlayerController {
       }
       var rs = cache.get(t.key);
       if (rs == null || rs.expiresAt.difference(_now()) < const Duration(minutes: 5)) {
-        rs = await source.resolveStream(t.id);
+        rs = await source.resolveStream(t.id).timeout(resolveTimeout);
         cache.put(t.key, rs);
       }
+      final wait = rs.availableAt?.difference(_now());
+      if (wait != null && wait > Duration.zero) await _delay(wait);
+      if (token != null && token != _loadToken) return false; // skipped meanwhile
       _urlExpiresAt = rs.expiresAt;
       await backend.setUrl(rs.url);
       return true;
-    } on SourceUnavailableException {
-      _fail(S.sourceUnavailable);
+    } on SourceUnavailableException catch (e) {
+      _fail(S.sourceUnavailable, e);
       return false;
-    } catch (_) {
-      _fail(S.streamError);
+    } catch (e) {
+      _fail(S.streamError, e);
       return false;
     }
   }
 
-  void _fail(String msg) {
-    _emit(_copy(playing: false, loading: false, error: msg));
+  void _fail(String msg, [Object? cause]) {
+    var d = cause?.toString() ?? '';
+    if (d.length > 160) d = '${d.substring(0, 160)}...';
+    _emit(_copy(playing: false, loading: false, error: msg, errorDetail: d));
   }
 
   Future<void> _onCompleted() async {

@@ -7,12 +7,17 @@ class ResolvedStream {
     required this.mimeType,
     required this.expiresAt,
     this.sizeBytes,
+    this.availableAt,
   });
 
   final Uri url;
   final String mimeType;
   final int? sizeBytes;
   final DateTime expiresAt;
+
+  /// The URL answers 403 before this moment (YouTube makes clients sit
+  /// through the pre-roll ad's skip time). Null = usable at once.
+  final DateTime? availableAt;
 }
 
 /// Thrown when no client of a source can give a playable stream.

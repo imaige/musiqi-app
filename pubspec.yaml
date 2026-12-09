@@ -35,7 +35,6 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^2.0.0
-  youtube_explode_dart: ^3.1.0
   just_audio: ^0.10.6
   audio_service: ^0.18.19
   audio_session: ^0.2.4
@@ -49,6 +48,7 @@ dependencies:
   cached_network_image: ^4.1.1
   package_info_plus: ^10.2.2
   url_launcher: ^6.3.3
+  flutter_inappwebview: 6.1.5
 
 dev_dependencies:
   flutter_test:
@@ -77,9 +77,8 @@ flutter:
   uses-material-design: true
 
   # To add assets to your application, add an assets section, like this:
-  # assets:
-  #   - images/a_dot_burr.jpeg
-  #   - images/a_dot_ham.jpeg
+  assets:
+    - assets/yt/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

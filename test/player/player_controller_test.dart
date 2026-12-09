@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musiqi_app/l10n/strings.dart';
 import '../helpers/fakes.dart';
@@ -17,14 +19,28 @@ void main() {
   late QueueState last;
   DateTime clock = DateTime(2026, 1, 1, 12);
 
-  PlayerController make({String? Function(Track)? local}) {
+  late List<Duration> delays;
+  Future<void> Function(Duration)? delayFn;
+
+  PlayerController make({String? Function(Track)? local, Duration? timeout}) {
     final pc = PlayerController(
-        backend: b, source: src, cache: StreamCache(), localPathFor: local, now: () => clock);
+        backend: b,
+        source: src,
+        cache: StreamCache(),
+        localPathFor: local,
+        now: () => clock,
+        delay: (d) async {
+          delays.add(d);
+          await delayFn?.call(d);
+        },
+        resolveTimeout: timeout ?? const Duration(seconds: 20));
     pc.state.listen((s) => last = s);
     return pc;
   }
 
   setUp(() {
+    delays = [];
+    delayFn = null;
     clock = DateTime.now();
     b = FakeBackend();
     src = FakeSource()..now = () => clock;
@@ -113,6 +129,7 @@ void main() {
     await tick();
     expect(last.playing, isFalse);
     expect(last.error, S.streamError);
+    expect(last.errorDetail, contains('network'));
   });
 
   test('resolve_failure_reports_error', () async {
@@ -123,6 +140,7 @@ void main() {
     await tick();
     expect(last.playing, isFalse);
     expect(last.error, S.sourceUnavailable);
+    expect(last.errorDetail, contains('SourceUnavailableException'));
   });
 
   test('interruption_pauses_and_resumes', () async {
@@ -155,6 +173,62 @@ void main() {
     await c.playTracks([t('1'), t('2')]);
     await c.next();
     expect(started, ['1', '2']);
+  });
+
+  test('waits_for_ad_time_before_setting_url', () async {
+    src.wait = const Duration(seconds: 6);
+    await c.playTracks([t('1')]);
+    expect(delays, [const Duration(seconds: 6)]);
+    expect(b.log, ['url:https://s/1/1', 'play']);
+  });
+
+  test('no_wait_when_url_ready', () async {
+    await c.playTracks([t('1')]);
+    expect(delays, isEmpty);
+  });
+
+  test('skip_during_wait_drops_stale_track', () async {
+    src.wait = const Duration(seconds: 6);
+    final hold = Completer<void>();
+    delayFn = (_) => hold.future;
+    final first = c.playTracks([t('1'), t('2')]);
+    await tick();
+    delayFn = null;
+    final second = c.next();
+    await tick();
+    hold.complete();
+    await first;
+    await second;
+    expect(b.log.where((e) => e.startsWith('url:')).toList(), ['url:https://s/2/2']);
+    expect(c.current, t('2'));
+  });
+
+  test('prefetches_next_track_after_start', () async {
+    await c.playTracks([t('1'), t('2'), t('3')]);
+    await tick();
+    expect(src.resolvedIds, ['1', '2']);
+    await c.next();
+    await tick();
+    expect(src.resolvedIds, ['1', '2', '3'], reason: 'track 2 came from cache, 3 prefetched');
+    expect(b.log.where((e) => e.startsWith('url:')).last, 'url:https://s/2/2');
+  });
+
+  test('no_prefetch_for_local_next_track', () async {
+    c = make(local: (tr) => tr.id == '2' ? 'C:/m/2.m4a' : null);
+    await c.playTracks([t('1'), t('2')]);
+    await tick();
+    expect(src.resolvedIds, ['1']);
+  });
+
+  test('resolve_timeout_reports_error', () async {
+    src.gate = Completer<void>();
+    c = make(timeout: const Duration(milliseconds: 30));
+    await c.playTracks([t('1')]);
+    await tick();
+    expect(last.playing, isFalse);
+    expect(last.error, S.streamError);
+    expect(last.errorDetail, contains('TimeoutException'));
+    expect(b.log, isEmpty);
   });
 }
 

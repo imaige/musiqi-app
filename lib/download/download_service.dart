@@ -21,7 +21,10 @@ class DownloadService {
     required this.fetcher,
     required this.baseDir,
     this.beforeDelete,
-  });
+    Future<void> Function(Duration)? delay,
+  }) : _delay = delay ?? Future<void>.delayed;
+
+  final Future<void> Function(Duration) _delay;
 
   final LibraryRepo repo;
   final MusicSource source;
@@ -80,7 +83,9 @@ class DownloadService {
     final part = File('${dest.path}.part');
     _setProgress(t.key, 0);
     try {
-      final rs = await source.resolveStream(t.id);
+      final rs = await source.resolveStream(t.id).timeout(const Duration(seconds: 30));
+      final wait = rs.availableAt?.difference(DateTime.now());
+      if (wait != null && wait > Duration.zero) await _delay(wait);
       await fetcher.fetch(rs.url, part,
           size: rs.sizeBytes, onProgress: (p) => _setProgress(t.key, p));
       if (dest.existsSync()) dest.deleteSync();

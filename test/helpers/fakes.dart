@@ -57,7 +57,10 @@ class FakeSource implements MusicSource {
   List<Track> results;
   final queries = <String>[];
   int resolves = 0;
+  final resolvedIds = <String>[];
   Duration life = const Duration(hours: 1);
+  Duration wait = Duration.zero; // ad wait before the URL works
+  Completer<void>? gate; // when set, resolve waits for it
   DateTime Function() now = DateTime.now;
   @override
   Future<List<Track>> search(String query) async {
@@ -68,8 +71,14 @@ class FakeSource implements MusicSource {
   @override
   Future<ResolvedStream> resolveStream(String id) async {
     resolves++;
+    resolvedIds.add(id);
+    final n = resolves;
+    if (gate != null) await gate!.future;
     return ResolvedStream(
-        url: Uri.parse('https://s/$id/$resolves'), mimeType: 'audio/mp4', expiresAt: now().add(life));
+        url: Uri.parse('https://s/$id/$n'),
+        mimeType: 'audio/mp4',
+        expiresAt: now().add(life),
+        availableAt: wait == Duration.zero ? null : now().add(wait));
   }
 }
 
