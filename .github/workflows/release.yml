@@ -1,0 +1,84 @@
+name: Release
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+env:
+  VERSION: 1.0.${{ github.run_number }}
+  PAGES: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  ios:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build -d
+      - run: flutter build ios --release --no-codesign --build-name "$VERSION" --build-number "${{ github.run_number }}"
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry MusiqiApp.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: MusiqiApp.ipa
+
+  publish:
+    needs: [ios]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" dist/* --title "MusiqiApp $VERSION" --notes "${{ github.event.head_commit.message || 'manual build' }}"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: SideStore source
+        run: |
+          flutter pub get
+          curl -fsSL "$PAGES/source.json" -o old.json || echo '{}' > old.json
+          SIZE=$(stat -c %s dist/MusiqiApp.ipa)
+          mkdir -p site
+          dart run tool/make_sidestore_source.dart --old old.json --version "$VERSION" \
+            --build "${{ github.run_number }}" \
+            --url "https://github.com/${{ github.repository }}/releases/download/v$VERSION/MusiqiApp.ipa" \
+            --size "$SIZE" --date "$(date -u +%Y-%m-%d)" --pages "$PAGES" --out site/source.json
+          cp assets/icon.png site/icon.png
+          cat site/source.json | head -40
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
