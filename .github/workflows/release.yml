@@ -59,7 +59,7 @@ jobs:
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qry MusiqiApp.ipa Payload
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ios
           path: MusiqiApp.ipa
@@ -86,7 +86,7 @@ jobs:
           }
           New-Item -ItemType Directory -Force dist | Out-Null
           iscc "/DMyAppVersion=$env:VERSION" windows\installer.iss
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: dist/MusiqiApp-Setup.exe
