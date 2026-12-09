@@ -203,13 +203,13 @@ void main() {
     expect(c.current, t('2'));
   });
 
-  test('prefetches_next_track_after_start', () async {
-    await c.playTracks([t('1'), t('2'), t('3')]);
+  test('prefetches_next_three_tracks_after_start', () async {
+    await c.playTracks([for (var i = 1; i <= 6; i++) t('$i')]);
     await tick();
-    expect(src.resolvedIds, ['1', '2']);
+    expect(src.resolvedIds, ['1', '2', '3', '4']);
     await c.next();
     await tick();
-    expect(src.resolvedIds, ['1', '2', '3'], reason: 'track 2 came from cache, 3 prefetched');
+    expect(src.resolvedIds, ['1', '2', '3', '4', '5'], reason: 'track 2 from cache, 5 prefetched');
     expect(b.log.where((e) => e.startsWith('url:')).last, 'url:https://s/2/2');
   });
 

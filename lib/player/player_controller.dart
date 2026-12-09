@@ -194,19 +194,29 @@ class PlayerController {
     unawaited(_prefetchNext());
   }
 
-  /// Resolves the next queued stream early, so its ad wait passes while
-  /// the current track plays.
+  /// How many upcoming tracks get their stream resolved ahead.
+  static const prefetchCount = 3;
+
+  /// Resolves upcoming streams early, while the app is likely in the
+  /// foreground (iOS may freeze the JS WebView behind the lock screen)
+  /// and so the ad wait passes while the current track plays.
   Future<void> _prefetchNext() async {
-    final i = _s.index + 1;
-    final next = i < _s.queue.length
-        ? _s.queue[i]
-        : (_s.repeat == PlayRepeat.all && _s.queue.isNotEmpty ? _s.queue.first : null);
-    if (next == null || next == current) return;
-    if (localPathFor?.call(next) != null || cache.get(next.key) != null) return;
-    try {
-      cache.put(next.key, await source.resolveStream(next.id).timeout(resolveTimeout));
-    } catch (_) {
-      // played later through the normal path, which reports errors
+    final q = _s.queue;
+    final cur = current;
+    for (var k = 1; k <= prefetchCount && k < q.length; k++) {
+      var i = _s.index + k;
+      if (i >= q.length) {
+        if (_s.repeat != PlayRepeat.all) break;
+        i -= q.length;
+      }
+      final next = q[i];
+      if (next == cur) break;
+      if (localPathFor?.call(next) != null || cache.get(next.key) != null) continue;
+      try {
+        cache.put(next.key, await source.resolveStream(next.id).timeout(resolveTimeout));
+      } catch (_) {
+        // played later through the normal path, which reports errors
+      }
     }
   }
 
