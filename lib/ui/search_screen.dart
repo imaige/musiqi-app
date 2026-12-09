@@ -4,10 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
+import '../library/providers.dart';
 import '../player/player_setup.dart';
 import '../source/providers.dart';
 import '../source/track.dart';
+import 'home_screen.dart' show recentTracks;
 import 'track_actions.dart';
+import 'track_list_view.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -104,7 +107,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) return Center(child: Text(_error!));
     final r = _results;
-    if (r == null) return const SizedBox.shrink();
+    if (r == null) return _recent();
     if (r.isEmpty) return const Center(child: Text(S.noResults));
     final controller = ref.read(playerControllerProvider);
     return ListView.builder(
@@ -112,6 +115,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       itemBuilder: (_, i) => TrackRow(
         track: r[i],
         onPlay: () => controller.playTracks(r, start: i),
+      ),
+    );
+  }
+
+  /// Recently played, shown while the search box is empty.
+  Widget _recent() {
+    final List<Track> recent;
+    try {
+      recent = recentTracks(ref.watch(historyProvider).value ?? const []);
+    } catch (_) {
+      return const SizedBox.shrink(); // no library (tests)
+    }
+    if (recent.isEmpty) return const SizedBox.shrink();
+    return TrackListView(
+      recent,
+      header: const Padding(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Text(S.recent, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       ),
     );
   }

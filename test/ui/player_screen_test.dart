@@ -64,4 +64,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('player-download')), findsNothing);
   });
+
+  Future<void> openPlayer(WidgetTester tester, Harness h) async {
+    await h.pump(
+        tester,
+        Builder(
+            builder: (ctx) => Scaffold(
+                body: TextButton(
+                    onPressed: () => Navigator.of(ctx)
+                        .push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const PlayerScreen())),
+                    child: const Text('open')))));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayerScreen), findsOneWidget);
+  }
+
+  testWidgets('swipe_down_minimizes_player', (tester) async {
+    final h = Harness();
+    await h.controller.playTracks([t('1')]);
+    await openPlayer(tester, h);
+    await tester.fling(find.text('T1'), const Offset(0, 300), 1200);
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayerScreen), findsNothing);
+  });
+
+  testWidgets('small_drag_keeps_player_open', (tester) async {
+    final h = Harness();
+    await h.controller.playTracks([t('1')]);
+    await openPlayer(tester, h);
+    await tester.timedDrag(find.text('T1'), const Offset(0, 40), const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayerScreen), findsOneWidget);
+  });
 }

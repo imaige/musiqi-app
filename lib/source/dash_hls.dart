@@ -117,25 +117,66 @@ class HlsAdapter {
 
   HttpServer? _server;
   final _lists = <String, String>{};
+  final _files = <String, String>{}; // served name -> local path
   var _n = 0;
 
   Future<Uri> playable(ResolvedStream rs) async {
     try {
-      var head = await getRange(rs.url, 0, headBytes - 1);
-      final need = dashHeaderEnd(head);
-      if (need == null) return rs.url;
-      if (need > head.length) head = await getRange(rs.url, 0, need - 1);
-      final idx = parseDashIndex(head);
+      final idx = await _index((from, to) => getRange(rs.url, from, to));
       if (idx == null) return rs.url;
-      final server = await _ensureServer();
-      final name = 'p${_n++}.m3u8';
-      _lists[name] = buildHlsPlaylist(rs.url, idx);
-      while (_lists.length > keep) {
-        _lists.remove(_lists.keys.first);
-      }
-      return Uri.parse('http://127.0.0.1:${server.port}/$name');
+      return await _register(rs.url, idx);
     } catch (_) {
       return rs.url;
+    }
+  }
+
+  /// Local HLS URL for a downloaded DASH file (AVPlayer misreads their
+  /// duration too); null when the file is not DASH or cannot be read.
+  Future<Uri?> playableFile(String path) async {
+    try {
+      final f = File(path);
+      final len = await f.length();
+      Future<Uint8List> read(int from, int to) async {
+        final raf = await f.open();
+        try {
+          await raf.setPosition(from);
+          return await raf.read((to < len ? to + 1 : len) - from);
+        } finally {
+          await raf.close();
+        }
+      }
+
+      final idx = await _index(read);
+      if (idx == null) return null;
+      final server = await _ensureServer();
+      final name = 'f${_n++}.m4a';
+      _files[name] = path;
+      _trim(_files);
+      return await _register(Uri.parse('http://127.0.0.1:${server.port}/$name'), idx);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<DashIndex?> _index(Future<Uint8List> Function(int from, int to) read) async {
+    var head = await read(0, headBytes - 1);
+    final need = dashHeaderEnd(head);
+    if (need == null) return null;
+    if (need > head.length) head = await read(0, need - 1);
+    return parseDashIndex(head);
+  }
+
+  Future<Uri> _register(Uri media, DashIndex idx) async {
+    final server = await _ensureServer();
+    final name = 'p${_n++}.m3u8';
+    _lists[name] = buildHlsPlaylist(media, idx);
+    _trim(_lists);
+    return Uri.parse('http://127.0.0.1:${server.port}/$name');
+  }
+
+  void _trim(Map<String, String> m) {
+    while (m.length > keep) {
+      m.remove(m.keys.first);
     }
   }
 
@@ -143,18 +184,49 @@ class HlsAdapter {
     final s = _server;
     if (s != null) return s;
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    server.listen((req) {
-      final body = _lists[req.uri.pathSegments.isEmpty ? '' : req.uri.pathSegments.last];
+    server.listen((req) async {
+      final name = req.uri.pathSegments.isEmpty ? '' : req.uri.pathSegments.last;
       final res = req.response;
-      if (body == null) {
-        res.statusCode = HttpStatus.notFound;
-      } else {
-        res.headers.contentType = ContentType('application', 'vnd.apple.mpegurl', charset: 'utf-8');
-        res.write(body);
+      try {
+        final list = _lists[name];
+        final file = _files[name];
+        if (list != null) {
+          res.headers.contentType = ContentType('application', 'vnd.apple.mpegurl', charset: 'utf-8');
+          res.write(list);
+        } else if (file != null) {
+          await _serveFile(req, File(file));
+        } else {
+          res.statusCode = HttpStatus.notFound;
+        }
+      } catch (_) {
+        res.statusCode = HttpStatus.internalServerError;
       }
-      res.close();
+      await res.close();
     });
     return _server = server;
+  }
+
+  static Future<void> _serveFile(HttpRequest req, File f) async {
+    final res = req.response;
+    final len = await f.length();
+    res.headers
+      ..contentType = ContentType('audio', 'mp4')
+      ..set(HttpHeaders.acceptRangesHeader, 'bytes');
+    final m = RegExp(r'bytes=(\d+)-(\d*)').firstMatch(req.headers.value(HttpHeaders.rangeHeader) ?? '');
+    var from = 0, to = len - 1;
+    if (m != null) {
+      from = int.parse(m.group(1)!);
+      if (m.group(2)!.isNotEmpty) to = int.parse(m.group(2)!).clamp(0, len - 1);
+      if (from > to) {
+        res.statusCode = HttpStatus.requestedRangeNotSatisfiable;
+        res.headers.set(HttpHeaders.contentRangeHeader, 'bytes */$len');
+        return;
+      }
+      res.statusCode = HttpStatus.partialContent;
+      res.headers.set(HttpHeaders.contentRangeHeader, 'bytes $from-$to/$len');
+    }
+    res.contentLength = to - from + 1;
+    await res.addStream(f.openRead(from, to + 1));
   }
 
   Future<void> close() async {

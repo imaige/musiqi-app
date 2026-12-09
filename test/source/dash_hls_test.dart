@@ -105,4 +105,53 @@ void main() {
       expect(await a.playable(rs()), url);
     });
   });
+
+  group('HlsAdapter.playableFile', () {
+    late HlsAdapter a;
+    late File f;
+    setUp(() {
+      a = HlsAdapter(getRange: (u, x, y) async => throw UnimplementedError());
+      f = File('${Directory.systemTemp.createTempSync('hls').path}/s.m4a');
+      final raf = f.openSync(mode: FileMode.write)
+        ..writeFromSync(head)
+        ..setPositionSync(3651701)
+        ..writeByteSync(7);
+      raf.closeSync();
+    });
+    tearDown(() => a.close());
+
+    Future<(int, List<int>, String)> get(Uri u, [String? range]) async {
+      final c = HttpClient();
+      final req = await c.getUrl(u);
+      if (range != null) req.headers.set('Range', range);
+      final res = await req.close();
+      final b = <int>[];
+      await for (final x in res) {
+        b.addAll(x);
+      }
+      c.close();
+      return (res.statusCode, b, res.headers.value('content-range') ?? '');
+    }
+
+    test('serves_playlist_and_file_ranges_on_loopback', () async {
+      final local = (await a.playableFile(f.path))!;
+      final (code, body, _) = await get(local);
+      expect(code, 200);
+      final m3u8 = String.fromCharCodes(body);
+      final seg = m3u8.split('\n').firstWhere((l) => l.startsWith('http://127.0.0.1'));
+      expect(m3u8, contains('#EXT-X-MAP:URI="$seg",BYTERANGE="668@0"'));
+      final (c2, part, cr) = await get(Uri.parse(seg), 'bytes=976-983');
+      expect(c2, 206);
+      expect(cr, 'bytes 976-983/3651702');
+      expect(String.fromCharCodes(part.sublist(4, 8)), 'moof');
+      final (c3, tail, _) = await get(Uri.parse(seg), 'bytes=3651700-');
+      expect(c3, 206);
+      expect(tail, [0, 7]);
+    });
+
+    test('null_for_non_dash_file', () async {
+      f.writeAsBytesSync(List.filled(2000, 0));
+      expect(await a.playableFile(f.path), isNull);
+    });
+  });
 }

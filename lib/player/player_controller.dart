@@ -21,6 +21,7 @@ class PlayerController {
     Future<void> Function(Duration)? delay,
     this.resolveTimeout = const Duration(seconds: 20),
     this.playableUrl,
+    this.playableFile,
   })  : _now = now ?? DateTime.now,
         _delay = delay ?? Future<void>.delayed {
     _subs.add(backend.completed.listen((_) => _onCompleted()));
@@ -39,6 +40,9 @@ class PlayerController {
   /// Turns a resolved stream into the URL handed to the audio backend
   /// (iOS: a local HLS playlist, so seeking works). Default: the URL as is.
   final Future<Uri> Function(ResolvedStream)? playableUrl;
+
+  /// Same for downloaded files; null result plays the file directly.
+  final Future<Uri?> Function(String path)? playableFile;
 
   final _subs = <StreamSubscription<Object?>>[];
   final _state = StreamController<QueueState>.broadcast();
@@ -233,7 +237,12 @@ class PlayerController {
     try {
       if (local != null) {
         _urlExpiresAt = null;
-        await backend.setFile(local);
+        final url = await playableFile?.call(local);
+        if (url != null) {
+          await backend.setUrl(url);
+        } else {
+          await backend.setFile(local);
+        }
         return true;
       }
       var rs = cache.get(t.key);

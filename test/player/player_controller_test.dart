@@ -243,6 +243,19 @@ void main() {
     expect(b.log, contains('url:http://127.0.0.1:1/1.m3u8'));
   });
 
+  test('local_file_goes_through_playable_file', () async {
+    c = PlayerController(
+        backend: b,
+        source: src,
+        cache: StreamCache(),
+        localPathFor: (tr) => 'C:/m/${tr.id}.m4a',
+        playableFile: (path) async => path.endsWith('1.m4a') ? Uri.parse('http://127.0.0.1:1/f.m3u8') : null);
+    await c.playTracks([t('1'), t('2')]);
+    expect(b.log, contains('url:http://127.0.0.1:1/f.m3u8'));
+    await c.next();
+    expect(b.log, contains('file:C:/m/2.m4a'), reason: 'null means play the file directly');
+  });
+
   test('resolve_timeout_reports_error', () async {
     src.gate = Completer<void>();
     c = make(timeout: const Duration(milliseconds: 30));

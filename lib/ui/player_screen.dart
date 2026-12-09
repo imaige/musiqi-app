@@ -15,7 +15,7 @@ class PlayerScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(playerControllerProvider);
-    return Scaffold(
+    return _SwipeDownToClose(child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
             icon: const Icon(Icons.keyboard_arrow_down), onPressed: () => Navigator.maybePop(context)),
@@ -112,7 +112,7 @@ class PlayerScreen extends ConsumerWidget {
           );
         },
       ),
-    );
+    ));
   }
 
   void _showQueue(BuildContext context, PlayerController c) {
@@ -182,6 +182,46 @@ class _ProgressState extends State<_Progress> {
           ),
         ]);
       },
+    );
+  }
+}
+
+/// Drag the player down to shrink it back to the mini player.
+class _SwipeDownToClose extends StatefulWidget {
+  const _SwipeDownToClose({required this.child});
+  final Widget child;
+
+  @override
+  State<_SwipeDownToClose> createState() => _SwipeDownToCloseState();
+}
+
+class _SwipeDownToCloseState extends State<_SwipeDownToClose> with SingleTickerProviderStateMixin {
+  late final AnimationController _back = AnimationController(vsync: this, duration: const Duration(milliseconds: 180))
+    ..addListener(() => setState(() => _dy = _from * (1 - _back.value)));
+  double _dy = 0;
+  double _from = 0;
+
+  @override
+  void dispose() {
+    _back.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onVerticalDragStart: (_) => _back.stop(),
+      onVerticalDragUpdate: (d) => setState(() => _dy = (_dy + d.delta.dy).clamp(0.0, double.infinity)),
+      onVerticalDragEnd: (d) {
+        final h = MediaQuery.sizeOf(context).height;
+        if (_dy > h * 0.2 || (d.primaryVelocity ?? 0) > 700) {
+          Navigator.maybePop(context);
+        } else {
+          _from = _dy;
+          _back.forward(from: 0);
+        }
+      },
+      child: Transform.translate(offset: Offset(0, _dy), child: widget.child),
     );
   }
 }

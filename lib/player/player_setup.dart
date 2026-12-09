@@ -33,15 +33,18 @@ Future<PlayerController> setupPlayer({
   await session.configure(const AudioSessionConfiguration.music());
 
   final backend = JustAudioBackend();
+  // AVPlayer cannot seek (and misreads the duration) in YouTube's fragmented
+  // MP4: on iOS play streams and downloads as HLS byte ranges instead.
+  // media_kit on Windows handles them as they are.
+  final hls = Platform.isIOS ? HlsAdapter(getRange: _getRange) : null;
   final controller = PlayerController(
     backend: backend,
     source: source,
     cache: cache,
     localPathFor: localPathFor,
     onTrackStarted: onTrackStarted,
-    // AVPlayer cannot seek reliably in YouTube's fragmented MP4: play it as
-    // HLS byte ranges instead. media_kit on Windows seeks fine as is.
-    playableUrl: Platform.isIOS ? HlsAdapter(getRange: _getRange).playable : null,
+    playableUrl: hls?.playable,
+    playableFile: hls?.playableFile,
   );
 
   session.interruptionEventStream.listen((e) {
