@@ -42,4 +42,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('player-error')), findsOneWidget);
   });
+
+  testWidgets('player_download_button_downloads_current', (tester) async {
+    final h = Harness();
+    await tester.runAsync(h.withLibrary);
+    await h.controller.playTracks([t('1')]);
+    await h.pump(tester, const PlayerScreen());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('player-download')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(h.repo!.isDownloaded(t('1')), isTrue);
+    expect(find.byKey(const Key('player-downloaded')), findsOneWidget);
+    await tester.runAsync(h.dispose);
+  });
+
+  testWidgets('player_without_library_has_no_download_button', (tester) async {
+    final h = Harness();
+    await h.controller.playTracks([t('1')]);
+    await h.pump(tester, const PlayerScreen());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('player-download')), findsNothing);
+  });
 }

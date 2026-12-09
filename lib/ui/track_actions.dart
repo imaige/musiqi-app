@@ -52,6 +52,9 @@ class TrackActions {
     required bool active,
   }) =>
       TrackTile(track, onPlay: onPlay, onEnqueue: onEnqueue, active: active);
+
+  /// Extra controls under the player buttons. None without the library.
+  Widget playerExtras(BuildContext context, WidgetRef ref, Track track) => const SizedBox.shrink();
 }
 
 final trackActionsProvider = Provider<TrackActions>((ref) => const TrackActions());

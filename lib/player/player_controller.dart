@@ -20,6 +20,7 @@ class PlayerController {
     this.onTrackStarted,
     Future<void> Function(Duration)? delay,
     this.resolveTimeout = const Duration(seconds: 20),
+    this.playableUrl,
   })  : _now = now ?? DateTime.now,
         _delay = delay ?? Future<void>.delayed {
     _subs.add(backend.completed.listen((_) => _onCompleted()));
@@ -34,6 +35,10 @@ class PlayerController {
   final DateTime Function() _now;
   final Future<void> Function(Duration) _delay;
   final Duration resolveTimeout;
+
+  /// Turns a resolved stream into the URL handed to the audio backend
+  /// (iOS: a local HLS playlist, so seeking works). Default: the URL as is.
+  final Future<Uri> Function(ResolvedStream)? playableUrl;
 
   final _subs = <StreamSubscription<Object?>>[];
   final _state = StreamController<QueueState>.broadcast();
@@ -239,8 +244,10 @@ class PlayerController {
       final wait = rs.availableAt?.difference(_now());
       if (wait != null && wait > Duration.zero) await _delay(wait);
       if (token != null && token != _loadToken) return false; // skipped meanwhile
+      final url = await (playableUrl?.call(rs) ?? Future.value(rs.url));
+      if (token != null && token != _loadToken) return false;
       _urlExpiresAt = rs.expiresAt;
-      await backend.setUrl(rs.url);
+      await backend.setUrl(url);
       return true;
     } on SourceUnavailableException catch (e) {
       _fail(S.sourceUnavailable, e);

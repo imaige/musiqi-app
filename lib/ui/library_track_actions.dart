@@ -49,4 +49,37 @@ class LibraryTrackActions extends TrackActions {
       onAddToPlaylist: () => showPlaylistPicker(context, ref, track),
     );
   }
+
+  @override
+  Widget playerExtras(BuildContext context, WidgetRef ref, Track track) {
+    final repo = ref.watch(libraryRepoProvider);
+    final svc = ref.watch(downloadServiceProvider);
+    ref.watch(downloadsProvider); // rebuild on download changes
+    final progress = ref.watch(downloadProgressProvider).value?[track.key];
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (repo.isDownloaded(track)) {
+      return const IconButton(
+          key: Key('player-downloaded'),
+          tooltip: S.downloaded,
+          icon: Icon(Icons.download_done),
+          onPressed: null);
+    }
+    if (progress != null) {
+      return Padding(
+        key: const Key('player-downloading'),
+        padding: const EdgeInsets.all(12),
+        child: SizedBox.square(
+            dimension: 24, child: CircularProgressIndicator(value: progress, strokeWidth: 2.5)),
+      );
+    }
+    return IconButton(
+      key: const Key('player-download'),
+      tooltip: S.download,
+      icon: const Icon(Icons.download),
+      onPressed: isOnline(ref)
+          ? () => svc.download(track).catchError(
+              (Object _) => messenger?.showSnackBar(const SnackBar(content: Text(S.sourceUnavailable))))
+          : null,
+    );
+  }
 }

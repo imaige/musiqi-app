@@ -6,6 +6,7 @@ import '../player/player_controller.dart';
 import '../player/player_setup.dart';
 import '../player/queue_state.dart';
 import 'theme.dart';
+import 'track_actions.dart';
 import 'track_art.dart';
 
 class PlayerScreen extends ConsumerWidget {
@@ -104,7 +105,8 @@ class PlayerScreen extends ConsumerWidget {
                     }),
                   ),
                 ]),
-                const SizedBox(height: 16),
+                ref.watch(trackActionsProvider).playerExtras(context, ref, cur),
+                const SizedBox(height: 8),
               ]),
             ),
           );

@@ -1,10 +1,12 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
+import '../source/dash_hls.dart';
 import '../source/music_source.dart';
 import '../source/stream_cache.dart';
 import '../source/track.dart';
@@ -37,6 +39,9 @@ Future<PlayerController> setupPlayer({
     cache: cache,
     localPathFor: localPathFor,
     onTrackStarted: onTrackStarted,
+    // AVPlayer cannot seek reliably in YouTube's fragmented MP4: play it as
+    // HLS byte ranges instead. media_kit on Windows seeks fine as is.
+    playableUrl: Platform.isIOS ? HlsAdapter(getRange: _getRange).playable : null,
   );
 
   session.interruptionEventStream.listen((e) {
@@ -59,4 +64,23 @@ Future<PlayerController> setupPlayer({
     );
   }
   return controller;
+}
+
+Future<Uint8List> _getRange(Uri url, int from, int to) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  try {
+    final req = await client.getUrl(url);
+    req.headers.set(HttpHeaders.rangeHeader, 'bytes=$from-$to');
+    final res = await req.close().timeout(const Duration(seconds: 10));
+    if (res.statusCode != HttpStatus.partialContent && res.statusCode != HttpStatus.ok) {
+      throw HttpException('HTTP ${res.statusCode}', uri: url);
+    }
+    final b = BytesBuilder(copy: false);
+    await for (final chunk in res.timeout(const Duration(seconds: 10))) {
+      b.add(chunk);
+    }
+    return b.takeBytes();
+  } finally {
+    client.close(force: true);
+  }
 }

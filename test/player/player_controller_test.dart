@@ -233,6 +233,16 @@ void main() {
     expect(b.isPlaying, isTrue);
   });
 
+  test('maps_resolved_stream_to_playable_url', () async {
+    c = PlayerController(
+        backend: b,
+        source: src,
+        cache: StreamCache(),
+        playableUrl: (rs) async => Uri.parse('http://127.0.0.1:1/${rs.url.pathSegments.first}.m3u8'));
+    await c.playTracks([t('1')]);
+    expect(b.log, contains('url:http://127.0.0.1:1/1.m3u8'));
+  });
+
   test('resolve_timeout_reports_error', () async {
     src.gate = Completer<void>();
     c = make(timeout: const Duration(milliseconds: 30));
