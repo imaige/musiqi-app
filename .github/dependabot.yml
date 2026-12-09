@@ -9,3 +9,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # upload-pages-artifact v5 + deploy-pages v4/v5 fail with "No artifacts
+      # named github-pages" (2026-12-09); keep the pair that works.
+      - dependency-name: actions/upload-pages-artifact
+        update-types: [version-update:semver-major]
+      - dependency-name: actions/deploy-pages
+        update-types: [version-update:semver-major]
