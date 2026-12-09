@@ -1,0 +1,237 @@
+import 'dart:async';
+import 'dart:math';
+
+import '../l10n/strings.dart';
+import '../source/music_source.dart';
+import '../source/stream_cache.dart';
+import '../source/track.dart';
+import 'audio_backend.dart';
+import 'queue_state.dart';
+
+/// Queue + playback logic. Loads one track at a time and resolves the
+/// stream URL just before playing (URLs expire).
+class PlayerController {
+  PlayerController({
+    required this.backend,
+    required this.source,
+    required this.cache,
+    this.localPathFor,
+    DateTime Function()? now,
+    this.onTrackStarted,
+  }) : _now = now ?? DateTime.now {
+    _subs.add(backend.completed.listen((_) => _onCompleted()));
+    _subs.add(backend.errors.listen((_) => _fail(S.streamError)));
+  }
+
+  final AudioBackend backend;
+  final MusicSource source;
+  final StreamCache cache;
+  final String? Function(Track)? localPathFor;
+  final void Function(Track)? onTrackStarted;
+  final DateTime Function() _now;
+
+  final _subs = <StreamSubscription<Object?>>[];
+  final _state = StreamController<QueueState>.broadcast();
+  QueueState _s = const QueueState();
+  List<Track> _original = const [];
+  DateTime? _urlExpiresAt; // null when playing a local file
+  bool _resumeAfterInterruption = false;
+  int _loadToken = 0;
+
+  Stream<QueueState> get state => _state.stream;
+  QueueState get value => _s;
+  List<Track> get queue => _s.queue;
+  Track? get current => _s.current;
+
+  void _emit(QueueState s) {
+    _s = s;
+    _state.add(s);
+  }
+
+  QueueState _copy({
+    List<Track>? queue,
+    int? index,
+    bool? playing,
+    bool? loading,
+    bool? shuffle,
+    RepeatMode? repeat,
+    String? error,
+    bool clearError = false,
+  }) =>
+      QueueState(
+        queue: queue ?? _s.queue,
+        index: index ?? _s.index,
+        playing: playing ?? _s.playing,
+        loading: loading ?? _s.loading,
+        shuffle: shuffle ?? _s.shuffle,
+        repeat: repeat ?? _s.repeat,
+        error: clearError ? null : (error ?? _s.error),
+      );
+
+  Future<void> playTracks(List<Track> tracks, {int start = 0}) async {
+    if (tracks.isEmpty) return;
+    _original = List.unmodifiable(tracks);
+    var q = List<Track>.of(tracks);
+    var idx = start.clamp(0, tracks.length - 1);
+    if (_s.shuffle) {
+      q = _shuffled(tracks, tracks[idx]);
+      idx = 0;
+    }
+    _emit(_copy(queue: q, index: idx));
+    await _loadAndPlay();
+  }
+
+  void enqueue(Track t) {
+    _original = [..._original, t];
+    _emit(_copy(queue: [..._s.queue, t], index: _s.index < 0 ? 0 : _s.index));
+  }
+
+  Future<void> next() async {
+    if (_s.queue.isEmpty) return;
+    var i = _s.index + 1;
+    if (i >= _s.queue.length) {
+      if (_s.repeat != RepeatMode.all) return;
+      i = 0;
+    }
+    _emit(_copy(index: i));
+    await _loadAndPlay();
+  }
+
+  Future<void> previous() async {
+    if (_s.queue.isEmpty) return;
+    if (backend.position > const Duration(seconds: 3) || _s.index == 0) {
+      await backend.seek(Duration.zero);
+      return;
+    }
+    _emit(_copy(index: _s.index - 1));
+    await _loadAndPlay();
+  }
+
+  Future<void> jumpTo(int index) async {
+    if (index < 0 || index >= _s.queue.length) return;
+    _emit(_copy(index: index));
+    await _loadAndPlay();
+  }
+
+  void setShuffle(bool on) {
+    final cur = current;
+    if (on == _s.shuffle) return;
+    if (cur == null) {
+      _emit(_copy(shuffle: on));
+      return;
+    }
+    if (on) {
+      _emit(_copy(queue: _shuffled(_original, cur), index: 0, shuffle: true));
+    } else {
+      _emit(_copy(queue: List.of(_original), index: _original.indexOf(cur), shuffle: false));
+    }
+  }
+
+  void setRepeat(RepeatMode m) => _emit(_copy(repeat: m));
+
+  Future<void> play() async {
+    final cur = current;
+    if (cur == null) return;
+    final exp = _urlExpiresAt;
+    if (exp != null && exp.difference(_now()) < const Duration(minutes: 5)) {
+      final at = backend.position;
+      cache.remove(cur.key);
+      if (!await _setSource(cur)) return;
+      await backend.seek(at);
+    }
+    await backend.play();
+    _emit(_copy(playing: true, clearError: true));
+  }
+
+  Future<void> pause() async {
+    _resumeAfterInterruption = false;
+    await backend.pause();
+    _emit(_copy(playing: false));
+  }
+
+  Future<void> togglePlay() => _s.playing ? pause() : play();
+
+  Future<void> seek(Duration d) => backend.seek(d);
+
+  /// Audio session interruptions (phone call, Siri).
+  Future<void> onInterruption({required bool begin, bool shouldResume = false}) async {
+    if (begin) {
+      final wasPlaying = backend.playing;
+      await backend.pause();
+      _emit(_copy(playing: false));
+      _resumeAfterInterruption = wasPlaying;
+    } else if (shouldResume && _resumeAfterInterruption) {
+      _resumeAfterInterruption = false;
+      await play();
+    }
+  }
+
+  Future<void> _loadAndPlay() async {
+    final cur = current;
+    if (cur == null) return;
+    final token = ++_loadToken;
+    _emit(_copy(loading: true, clearError: true));
+    if (!await _setSource(cur)) return;
+    if (token != _loadToken) return; // user skipped meanwhile
+    onTrackStarted?.call(cur);
+    await backend.play();
+    _emit(_copy(playing: true, loading: false));
+  }
+
+  /// Sets local file or resolved URL. Returns false on failure (state updated).
+  Future<bool> _setSource(Track t) async {
+    final local = localPathFor?.call(t);
+    try {
+      if (local != null) {
+        _urlExpiresAt = null;
+        await backend.setFile(local);
+        return true;
+      }
+      var rs = cache.get(t.key);
+      if (rs == null || rs.expiresAt.difference(_now()) < const Duration(minutes: 5)) {
+        rs = await source.resolveStream(t.id);
+        cache.put(t.key, rs);
+      }
+      _urlExpiresAt = rs.expiresAt;
+      await backend.setUrl(rs.url);
+      return true;
+    } on SourceUnavailableException {
+      _fail(S.sourceUnavailable);
+      return false;
+    } catch (_) {
+      _fail(S.streamError);
+      return false;
+    }
+  }
+
+  void _fail(String msg) {
+    _emit(_copy(playing: false, loading: false, error: msg));
+  }
+
+  Future<void> _onCompleted() async {
+    if (_s.repeat == RepeatMode.one) {
+      await backend.seek(Duration.zero);
+      await backend.play();
+      return;
+    }
+    if (_s.index + 1 >= _s.queue.length && _s.repeat == RepeatMode.off) {
+      await backend.pause();
+      await backend.seek(Duration.zero);
+      _emit(_copy(playing: false));
+      return;
+    }
+    await next();
+  }
+
+  List<Track> _shuffled(List<Track> all, Track first) {
+    final rest = all.where((t) => t != first).toList()..shuffle(Random());
+    return [first, ...rest];
+  }
+
+  Future<void> dispose() async {
+    for (final s in _subs) {
+      await s.cancel();
+    }
+    await _state.close();
+  }
+}
