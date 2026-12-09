@@ -44,7 +44,10 @@ jobs:
 
   ios:
     needs: test
-    runs-on: macos-latest
+    # macOS arm64 pool had capacity problems (2026-12-09); runner label is a
+    # repo variable so it can be switched without a code change.
+    runs-on: ${{ vars.IOS_RUNNER || 'macos-15-intel' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -69,6 +72,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+      - name: unzip for flutter-action (missing on windows image)
+        shell: pwsh
+        run: if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip -y --no-progress }
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
