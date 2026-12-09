@@ -139,7 +139,7 @@ jobs:
           cp assets/icon.png site/icon.png
           mkdir -p site/yt && cp assets/yt/* site/yt/
           cat site/source.json | head -40
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - id: deploy
