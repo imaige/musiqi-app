@@ -105,8 +105,8 @@ jobs:
 
   # GITHUB_TOKEN may not tag a commit whose workflow files differ from
   # main (HTTP 403 "Resource not accessible by integration"). If main moved
-  # on meanwhile (e.g. a Dependabot merge), skip: a newer run or the daily
-  # gate releases main.
+  # on and changed workflows meanwhile (e.g. a Dependabot merge), skip: a
+  # newer run or the daily gate releases main.
   latest:
     needs: [ios, windows]
     if: ${{ !cancelled() && needs.ios.result == 'success' }}
@@ -119,8 +119,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           head=$(gh api "repos/${{ github.repository }}/commits/main" -q .sha)
-          if [ "$head" = "${{ github.sha }}" ]; then echo "ok=true"; else
-            echo "::notice::main moved to $head, release left to the next run"; echo "ok=false"; fi >> "$GITHUB_OUTPUT"
+          changed=$(gh api "repos/${{ github.repository }}/compare/${{ github.sha }}...$head" -q '[.files[]?.filename | select(startswith(".github/workflows/"))] | length')
+          if [ "$head" = "${{ github.sha }}" ] || [ "$changed" = "0" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main moved to $head with workflow changes, release left to the next run"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
 
   publish:
     needs: [ios, windows, latest]
