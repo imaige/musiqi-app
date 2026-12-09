@@ -1,0 +1,41 @@
+name: Smoke
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build -d
+      - id: t
+        run: flutter test --tags live
+        continue-on-error: true
+      - name: Report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Menbe sinib (YouTube axtaris / calma)
+        run: |
+          open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number -q '.[0].number')
+          if [ "${{ steps.t.outcome }}" = "success" ]; then
+            if [ -n "$open" ]; then gh issue close "$open" --comment "Smoke test yeniden kecdi."; fi
+            exit 0
+          fi
+          # .[0] is this run (still running), .[1] the previous one
+          prev=$(gh run list --workflow smoke.yml --limit 2 --json conclusion -q '.[1].conclusion')
+          if [ "$prev" = "failure" ] && [ -z "$open" ]; then
+            gh issue create --title "$TITLE" --body "Ardicil 2 gun live test ugursuz oldu. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi
+          exit 1

@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
+  # Dependabot auto-merges are pushed by GITHUB_TOKEN and do not trigger
+  # push workflows, so a daily run releases any unreleased commit.
+  schedule:
+    - cron: '0 3 * * *'
 
 concurrency:
   group: release
@@ -19,7 +23,23 @@ env:
   PAGES: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.g.outputs.go }}
+    steps:
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          tag=$(gh release view --repo "${{ github.repository }}" --json tagName -q .tagName 2>/dev/null || true)
+          sha=$(gh api "repos/${{ github.repository }}/commits/$tag" -q .sha 2>/dev/null || true)
+          if [ -n "$tag" ] && [ "$sha" = "${{ github.sha }}" ]; then echo "go=false"; else echo "go=true"; fi >> "$GITHUB_OUTPUT"
+
   test:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     uses: ./.github/workflows/ci.yml
 
   ios:
@@ -89,7 +109,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v$VERSION" dist/* --title "MusiqiApp $VERSION" --notes "${{ github.event.head_commit.message || 'manual build' }}"
+          gh release create "v$VERSION" dist/* --target "${{ github.sha }}" --title "MusiqiApp $VERSION" --notes "${{ github.event.head_commit.message || 'manual build' }}"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
