@@ -17,6 +17,8 @@ import 'package:musiqi_app/source/stream_cache.dart';
 import 'package:musiqi_app/ui/library_track_actions.dart';
 import 'package:musiqi_app/ui/theme.dart';
 import 'package:musiqi_app/ui/track_actions.dart';
+import 'package:musiqi_app/update/update_checker.dart';
+import 'package:musiqi_app/update/update_provider.dart';
 
 import 'fakes.dart';
 
@@ -30,7 +32,7 @@ class InstantFetcher implements FileFetcher {
 }
 
 class Harness {
-  Harness({List<dynamic> results = const [], this.online = true})
+  Harness({List<dynamic> results = const [], this.online = true, this.update})
       : backend = FakeBackend(),
         source = FakeSource(results: results.cast()) {
     controller = PlayerController(
@@ -42,6 +44,7 @@ class Harness {
   final FakeBackend backend;
   final FakeSource source;
   final bool online;
+  final UpdateInfo? update;
   late final PlayerController controller;
   LibraryRepo? repo;
   DownloadService? downloads;
@@ -62,6 +65,7 @@ class Harness {
         musicSourceProvider.overrideWithValue(source),
         playerControllerProvider.overrideWithValue(controller),
         onlineProvider.overrideWith((ref) => Stream.value(online)),
+        updateInfoProvider.overrideWith((ref) async => update),
         if (repo != null) libraryRepoProvider.overrideWithValue(repo!),
         if (downloads != null) downloadServiceProvider.overrideWithValue(downloads!),
         if (repo != null) trackActionsProvider.overrideWithValue(const LibraryTrackActions()),

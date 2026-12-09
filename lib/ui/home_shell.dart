@@ -7,6 +7,7 @@ import 'home_screen.dart';
 import 'library_screen.dart';
 import 'mini_player.dart';
 import 'search_screen.dart';
+import 'update_banner.dart';
 
 /// Bottom navigation + mini player + offline banner.
 class HomeShell extends ConsumerStatefulWidget {
@@ -24,6 +25,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final online = isOnline(ref);
     return Scaffold(
       body: Column(children: [
+        const UpdateBanner(),
         if (!online)
           Material(
             color: Colors.orange.shade900,

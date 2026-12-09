@@ -44,8 +44,37 @@ jobs:
           name: ios
           path: MusiqiApp.ipa
 
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build -d
+      - run: flutter build windows --release --build-name "$env:VERSION" --build-number "${{ github.run_number }}"
+      - name: Installer
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            $p = "${env:ProgramFiles(x86)}\Inno Setup 6"
+            if (-not (Test-Path "$p\ISCC.exe")) { choco install innosetup -y --no-progress }
+            $env:PATH = "$p;$env:PATH"
+          }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          iscc "/DMyAppVersion=$env:VERSION" windows\installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/MusiqiApp-Setup.exe
+
   publish:
-    needs: [ios]
+    needs: [ios, windows]
+    # a broken Windows build must not block the iPhone release
+    if: ${{ !cancelled() && needs.ios.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
