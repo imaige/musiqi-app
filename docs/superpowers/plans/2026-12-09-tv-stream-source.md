@@ -39,7 +39,7 @@ The TV client was tested as follows:
 - Only mp4/AAC audio (itag 140 or the best `audio/mp4`).
 - UI strings stay Azerbaijani in `lib/l10n/strings.dart`.
 - Maximum automation:
-  - A weekly workflow refreshes the EJS scripts and the TV client constants from yt-dlp.
+  - A daily workflow refreshes the EJS scripts and the TV client constants from yt-dlp.
   - The app can pick up refreshed scripts from GitHub Pages without a reinstall.
 
 ## Review Focus
@@ -88,7 +88,7 @@ Pure functions, tested with the fixtures `test/fixtures/yt_tv_page.html`, `yt_pl
 
 ### Task 6: Automation
 - `tool/update_yt_assets.py`: pulls yt-dlp and yt_dlp_ejs from PyPI and writes `assets/yt/`.
-- Workflow `update-yt.yml`, weekly: opens a PR, dispatches CI, and sets auto-merge.
+- Workflow `update-yt.yml`, daily: opens a PR, dispatches CI, and sets auto-merge.
 - `release.yml` publishes `assets/yt` to Pages.
 - The live test covers the resolver.
 

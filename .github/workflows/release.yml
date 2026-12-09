@@ -137,6 +137,7 @@ jobs:
             --url "https://github.com/${{ github.repository }}/releases/download/v$VERSION/MusiqiApp.ipa" \
             --size "$SIZE" --date "$(date -u +%Y-%m-%d)" --pages "$PAGES" --out site/source.json
           cp assets/icon.png site/icon.png
+          mkdir -p site/yt && cp assets/yt/* site/yt/
           cat site/source.json | head -40
       - uses: actions/upload-pages-artifact@v3
         with:

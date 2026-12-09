@@ -1,0 +1,43 @@
+name: Update YouTube helpers
+# Daily: pull the newest yt-dlp EJS solver + TV client constants into
+# assets/yt, open a PR, run CI on it and let it auto-merge. The daily
+# release gate then ships it; installed apps also fetch it from Pages.
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -U yt-dlp yt-dlp-ejs
+      - run: python tool/update_yt_assets.py
+      - name: Open PR if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- assets/yt; then echo "no change"; exit 0; fi
+          branch="auto/yt-assets-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add assets/yt
+          git commit -m "chore(yt): refresh EJS solver + TV client constants"
+          git push -f origin "$branch"
+          gh pr view "$branch" >/dev/null 2>&1 || \
+            gh pr create --head "$branch" --title "chore(yt): refresh YouTube helpers" \
+              --body "Avtomatik: yt-dlp EJS + TV client yenilendi."
+          # PRs made with GITHUB_TOKEN start no pull_request runs: dispatch CI
+          # on the branch so the required "test" check reports.
+          gh workflow run ci.yml --ref "$branch"
+          gh pr merge "$branch" --auto --squash
