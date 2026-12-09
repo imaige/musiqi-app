@@ -21,7 +21,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final source = YoutubeSource.create();
   final cache = StreamCache();
-  final repo = await LibraryRepo.open(AppDb.open());
+  final docs = await getApplicationDocumentsDirectory();
+  final repo = await LibraryRepo.open(AppDb.open(), basePath: docs.path);
   final controller = await setupPlayer(
     source: source,
     cache: cache,
@@ -32,7 +33,7 @@ Future<void> main() async {
     repo: repo,
     source: source,
     fetcher: DioFileFetcher(Dio()),
-    baseDir: getApplicationDocumentsDirectory,
+    baseDir: () async => docs,
     beforeDelete: controller.releaseIfCurrent,
   );
   runApp(ProviderScope(

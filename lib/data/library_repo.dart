@@ -12,15 +12,34 @@ class PlaylistInfo {
 
 /// Likes, playlists, history and the downloaded-files index.
 class LibraryRepo {
-  LibraryRepo._(this.db);
+  LibraryRepo._(this.db, this.basePath);
 
-  static Future<LibraryRepo> open(AppDb db) async {
-    final r = LibraryRepo._(db);
+  /// [basePath] is the downloads root (app documents). Paths under it are
+  /// stored relative, because iOS moves the app container on updates.
+  static Future<LibraryRepo> open(AppDb db, {String? basePath}) async {
+    final r = LibraryRepo._(db, basePath);
     await r._loadIndex();
     return r;
   }
 
   final AppDb db;
+  final String? basePath;
+
+  String _rel(String p) {
+    final b = basePath;
+    if (b == null) return p;
+    final n = p.replaceAll('\\', '/');
+    final nb = b.replaceAll('\\', '/');
+    return n.startsWith('$nb/') ? n.substring(nb.length + 1) : p;
+  }
+
+  String _abs(String p) {
+    final b = basePath;
+    final isAbs = p.startsWith('/') || RegExp(r'^[A-Za-z]:').hasMatch(p);
+    if (b == null || isAbs) return p;
+    return '${b.replaceAll('\\', '/')}/$p';
+  }
+
   final _local = <String, ({String path, String? art})>{};
   final _liked = <String>{};
 
@@ -30,7 +49,8 @@ class LibraryRepo {
     final rows = await (db.select(db.tracks)..where((t) => t.localPath.isNotNull())).get();
     _local
       ..clear()
-      ..addEntries(rows.map((r) => MapEntry(r.key, (path: r.localPath!, art: r.localArt))));
+      ..addEntries(rows.map((r) => MapEntry(
+          r.key, (path: _abs(r.localPath!), art: r.localArt == null ? null : _abs(r.localArt!)))));
     _liked
       ..clear()
       ..addAll((await db.select(db.likes).get()).map((l) => l.trackKey));
@@ -160,8 +180,8 @@ class LibraryRepo {
   Future<void> markDownloaded(Track t, String path, String? art) async {
     await _upsert(t);
     await (db.update(db.tracks)..where((r) => r.key.equals(t.key))).write(TracksCompanion(
-      localPath: Value(path),
-      localArt: Value(art),
+      localPath: Value(_rel(path)),
+      localArt: Value(art == null ? null : _rel(art)),
       downloadedAt: Value(DateTime.now()),
     ));
     _local[t.key] = (path: path, art: art);

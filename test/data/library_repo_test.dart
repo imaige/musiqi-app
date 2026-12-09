@@ -71,4 +71,13 @@ void main() {
     expect(got.title, tr.title);
     expect(got.artist, tr.artist);
   });
+
+  test('paths_survive_container_move', () async {
+    // iOS moves the app container on update: stored paths must be relative.
+    final r1 = await LibraryRepo.open(db, basePath: '/old/Documents');
+    await r1.markDownloaded(t('1'), '/old/Documents/music/yt_1.m4a', '/old/Documents/art/yt_1.jpg');
+    final r2 = await LibraryRepo.open(db, basePath: '/new/Documents');
+    expect(r2.localPathFor(t('1')), '/new/Documents/music/yt_1.m4a');
+    expect(r2.localArtFor(t('1')), '/new/Documents/art/yt_1.jpg');
+  });
 }
