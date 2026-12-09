@@ -2,6 +2,10 @@
 cmake_minimum_required(VERSION 3.14)
 project(musiqi_app LANGUAGES CXX)
 
+# flutter_inappwebview_windows 0.6 still uses <experimental/coroutine>,
+# which MSVC 14.5x (VS 18) rejects unless this is defined.
+add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
 set(BINARY_NAME "musiqi_app")
