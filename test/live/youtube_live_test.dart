@@ -30,6 +30,19 @@ void main() {
     src.close();
   }, timeout: const Timeout(Duration(minutes: 2)));
 
+  test('live_related_for_autoplay', () async {
+    final a = _assets();
+    final src = YoutubeSource.create(
+        solver: EjsSolver(_NoEngine(), a.scripts), config: a.config);
+    final seed = (await src.search('Coldplay Yellow')).first;
+    final r = await src.related(seed.id);
+    expect(r.length, greaterThan(5));
+    expect(r.map((t) => t.id), isNot(contains(seed.id)));
+    expect(r.first.title, isNotEmpty);
+    expect(r.first.artist, isNotEmpty);
+    src.close();
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
   // YouTube refuses stream URLs to datacenter IPs (GitHub runners), so CI
   // runs this one as a soft check. It must pass on a home / mobile network.
   // Needs `node` on PATH (stands in for the app's WebView JS engine).

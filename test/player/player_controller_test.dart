@@ -256,6 +256,47 @@ void main() {
     expect(b.log, contains('file:C:/m/2.m4a'), reason: 'null means play the file directly');
   });
 
+  test('autoplay_appends_related_when_last_track_starts', () async {
+    src.relatedFor['2'] = [t('2'), t('1'), t('3'), t('4')];
+    await c.playTracks([t('1'), t('2')], start: 1);
+    await tick();
+    expect(src.relatedIds, ['2']);
+    expect(c.queue, [t('1'), t('2'), t('3'), t('4')], reason: 'tracks already queued skipped');
+    b.complete();
+    await tick();
+    expect(c.current, t('3'));
+    expect(b.isPlaying, isTrue);
+  });
+
+  test('autoplay_not_before_last_track', () async {
+    src.relatedFor['1'] = [t('9')];
+    await c.playTracks([t('1'), t('2')]);
+    await tick();
+    expect(src.relatedIds, isEmpty);
+  });
+
+  test('autoplay_off_or_repeat_keeps_queue', () async {
+    src.relatedFor['1'] = [t('9')];
+    c.setAutoplay(false);
+    expect(c.value.autoplay, isFalse);
+    await c.playTracks([t('1')]);
+    await tick();
+    c.setAutoplay(true);
+    c.setRepeat(PlayRepeat.all);
+    await c.jumpTo(0);
+    await tick();
+    expect(src.relatedIds, isEmpty);
+    expect(c.queue, [t('1')]);
+  });
+
+  test('autoplay_failure_keeps_playing', () async {
+    c = PlayerController(backend: b, source: _ThrowingRelated(), cache: StreamCache());
+    await c.playTracks([t('1')]);
+    await tick();
+    expect(c.queue, [t('1')]);
+    expect(b.isPlaying, isTrue);
+  });
+
   test('resolve_timeout_reports_error', () async {
     src.gate = Completer<void>();
     c = make(timeout: const Duration(milliseconds: 30));
@@ -272,6 +313,13 @@ class _FailSource implements MusicSource {
   @override
   Future<List<Track>> search(String query) async => [];
   @override
+  Future<List<Track>> related(String id) async => [];
+  @override
   Future<ResolvedStream> resolveStream(String id) async =>
       throw const SourceUnavailableException('x');
+}
+
+class _ThrowingRelated extends FakeSource {
+  @override
+  Future<List<Track>> related(String id) async => throw Exception('offline');
 }

@@ -35,4 +35,14 @@ abstract final class S {
   static const notDownloadedOffline = 'Bu mahni yuklenmeyib, internet lazimdir';
   static const updateAvailable = 'Yeni versiya var';
   static const update = 'Yenile';
+  static const goodMorning = 'Sabahiniz xeyir';
+  static const goodAfternoon = 'Gununuz xeyir';
+  static const goodEvening = 'Axsaminiz xeyir';
+  static const goodNight = 'Geceniz xeyre qalsin';
+  static const mostPlayed = 'En cox dinlenenler';
+  static const homeEmpty = 'Axtarisdan bir mahni tap ve cal';
+  static const lyrics = 'Sozler';
+  static const noLyrics = 'Bu mahninin sozleri tapilmadi';
+  static const autoplay = 'Avtomatik davam';
+  static const autoplayHint = 'Siyahi bitende oxsar mahnilar calinsin';
 }

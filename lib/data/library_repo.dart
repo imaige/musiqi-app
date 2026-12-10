@@ -172,6 +172,18 @@ class LibraryRepo {
     return q.watch().map((rows) => rows.map((r) => _toTrack(r.readTable(db.tracks))).toList());
   }
 
+  /// Songs played most often (within the kept history), ties newest first.
+  Stream<List<Track>> watchMostPlayed({int limit = 10}) {
+    final plays = db.history.id.count();
+    final lastId = db.history.id.max();
+    final q = db.select(db.history).join([innerJoin(db.tracks, db.tracks.key.equalsExp(db.history.trackKey))])
+      ..addColumns([plays, lastId])
+      ..groupBy([db.history.trackKey])
+      ..orderBy([OrderingTerm.desc(plays), OrderingTerm.desc(lastId)])
+      ..limit(limit);
+    return q.watch().map((rows) => rows.map((r) => _toTrack(r.readTable(db.tracks))).toList());
+  }
+
   // ---- downloads
   String? localPathFor(Track t) => _local[t.key]?.path;
   String? localArtFor(Track t) => _local[t.key]?.art;

@@ -68,6 +68,15 @@ class FakeSource implements MusicSource {
     return results;
   }
 
+  /// Tracks returned by [related] (autoplay), per seed id.
+  Map<String, List<Track>> relatedFor = {};
+  final relatedIds = <String>[];
+  @override
+  Future<List<Track>> related(String id) async {
+    relatedIds.add(id);
+    return relatedFor[id] ?? const [];
+  }
+
   @override
   Future<ResolvedStream> resolveStream(String id) async {
     resolves++;

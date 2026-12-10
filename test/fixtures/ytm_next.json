@@ -1,0 +1,427 @@
+{
+ "contents": {
+  "singleColumnMusicWatchNextResultsRenderer": {
+   "tabbedRenderer": {
+    "watchNextTabbedResultsRenderer": {
+     "tabs": [
+      {
+       "tabRenderer": {
+        "content": {
+         "musicQueueRenderer": {
+          "content": {
+           "playlistPanelRenderer": {
+            "contents": [
+             {
+              "playlistPanelVideoRenderer": {
+               "videoId": "M6QL8kT4DGY",
+               "title": {
+                "runs": [
+                 {
+                  "text": "Üzbəüz"
+                 }
+                ]
+               },
+               "longBylineText": {
+                "runs": [
+                 {
+                  "text": "Miri Yusif",
+                  "navigationEndpoint": {
+                   "clickTrackingParams": "CMoHEMggGAAiEwj0uN2y1MeYAxUI2HsAHZ2EIh7KAQRHgv8G",
+                   "browseEndpoint": {
+                    "browseId": "UCqNaVnZlJD6EWCoO4WNf3GA",
+                    "browseEndpointContextSupportedConfigs": {
+                     "browseEndpointContextMusicConfig": {
+                      "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                     }
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "text": " • "
+                 },
+                 {
+                  "text": "Üzbəüz",
+                  "navigationEndpoint": {
+                   "clickTrackingParams": "CMoHEMggGAAiEwj0uN2y1MeYAxUI2HsAHZ2EIh7KAQRHgv8G",
+                   "browseEndpoint": {
+                    "browseId": "MPREb_pweNJP6nrXD",
+                    "browseEndpointContextSupportedConfigs": {
+                     "browseEndpointContextMusicConfig": {
+                      "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                     }
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "text": " • "
+                 },
+                 {
+                  "text": "2026"
+                 }
+                ]
+               },
+               "lengthText": {
+                "runs": [
+                 {
+                  "text": "2:50"
+                 }
+                ],
+                "accessibility": {
+                 "accessibilityData": {
+                  "label": "2 minutes, 50 seconds"
+                 }
+                }
+               },
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://yt3.googleusercontent.com/GH4-U9GZKra-kf4lCSSJrkGJAB0aM6E1nFZv1_L7nvEm313C6h-50KFOVFSJcgIjjZCN_ZHS3KH6Qft_=w60-h60-l90-rj",
+                  "width": 60,
+                  "height": 60
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/GH4-U9GZKra-kf4lCSSJrkGJAB0aM6E1nFZv1_L7nvEm313C6h-50KFOVFSJcgIjjZCN_ZHS3KH6Qft_=w120-h120-l90-rj",
+                  "width": 120,
+                  "height": 120
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/GH4-U9GZKra-kf4lCSSJrkGJAB0aM6E1nFZv1_L7nvEm313C6h-50KFOVFSJcgIjjZCN_ZHS3KH6Qft_=w180-h180-l90-rj",
+                  "width": 180,
+                  "height": 180
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/GH4-U9GZKra-kf4lCSSJrkGJAB0aM6E1nFZv1_L7nvEm313C6h-50KFOVFSJcgIjjZCN_ZHS3KH6Qft_=w226-h226-l90-rj",
+                  "width": 226,
+                  "height": 226
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/GH4-U9GZKra-kf4lCSSJrkGJAB0aM6E1nFZv1_L7nvEm313C6h-50KFOVFSJcgIjjZCN_ZHS3KH6Qft_=w302-h302-l90-rj",
+                  "width": 302,
+                  "height": 302
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/GH4-U9GZKra-kf4lCSSJrkGJAB0aM6E1nFZv1_L7nvEm313C6h-50KFOVFSJcgIjjZCN_ZHS3KH6Qft_=w544-h544-l90-rj",
+                  "width": 544,
+                  "height": 544
+                 }
+                ]
+               }
+              }
+             },
+             {
+              "playlistPanelVideoRenderer": {
+               "videoId": "-uKb4l_P-YI",
+               "title": {
+                "runs": [
+                 {
+                  "text": "Tərki-Dünya"
+                 }
+                ]
+               },
+               "longBylineText": {
+                "runs": [
+                 {
+                  "text": "Miri Yusif",
+                  "navigationEndpoint": {
+                   "clickTrackingParams": "CLcHEMggGAEiEwj0uN2y1MeYAxUI2HsAHZ2EIh7KAQRHgv8G",
+                   "browseEndpoint": {
+                    "browseId": "UCqNaVnZlJD6EWCoO4WNf3GA",
+                    "browseEndpointContextSupportedConfigs": {
+                     "browseEndpointContextMusicConfig": {
+                      "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                     }
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "text": " • "
+                 },
+                 {
+                  "text": "Tərki-Dünya",
+                  "navigationEndpoint": {
+                   "clickTrackingParams": "CLcHEMggGAEiEwj0uN2y1MeYAxUI2HsAHZ2EIh7KAQRHgv8G",
+                   "browseEndpoint": {
+                    "browseId": "MPREb_HZBEk6OsEdH",
+                    "browseEndpointContextSupportedConfigs": {
+                     "browseEndpointContextMusicConfig": {
+                      "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                     }
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "text": " • "
+                 },
+                 {
+                  "text": "2017"
+                 }
+                ]
+               },
+               "lengthText": {
+                "runs": [
+                 {
+                  "text": "3:36"
+                 }
+                ],
+                "accessibility": {
+                 "accessibilityData": {
+                  "label": "3 minutes, 36 seconds"
+                 }
+                }
+               },
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://yt3.googleusercontent.com/smd77LTS1PoFcH6MJPxHiygnypS7mIRU8zoxL_Eteb9gBzogJ40zBazD615srQ1buhHR7Wz3QX03KiftTw=w60-h60-l90-rj",
+                  "width": 60,
+                  "height": 60
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/smd77LTS1PoFcH6MJPxHiygnypS7mIRU8zoxL_Eteb9gBzogJ40zBazD615srQ1buhHR7Wz3QX03KiftTw=w120-h120-l90-rj",
+                  "width": 120,
+                  "height": 120
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/smd77LTS1PoFcH6MJPxHiygnypS7mIRU8zoxL_Eteb9gBzogJ40zBazD615srQ1buhHR7Wz3QX03KiftTw=w180-h180-l90-rj",
+                  "width": 180,
+                  "height": 180
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/smd77LTS1PoFcH6MJPxHiygnypS7mIRU8zoxL_Eteb9gBzogJ40zBazD615srQ1buhHR7Wz3QX03KiftTw=w226-h226-l90-rj",
+                  "width": 226,
+                  "height": 226
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/smd77LTS1PoFcH6MJPxHiygnypS7mIRU8zoxL_Eteb9gBzogJ40zBazD615srQ1buhHR7Wz3QX03KiftTw=w302-h302-l90-rj",
+                  "width": 302,
+                  "height": 302
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/smd77LTS1PoFcH6MJPxHiygnypS7mIRU8zoxL_Eteb9gBzogJ40zBazD615srQ1buhHR7Wz3QX03KiftTw=w544-h544-l90-rj",
+                  "width": 544,
+                  "height": 544
+                 }
+                ]
+               }
+              }
+             },
+             {
+              "playlistPanelVideoRenderer": {
+               "videoId": "MNnrCMrGoqM",
+               "title": {
+                "runs": [
+                 {
+                  "text": "Aşiq Olmusan"
+                 }
+                ]
+               },
+               "longBylineText": {
+                "runs": [
+                 {
+                  "text": "Kazım Can",
+                  "navigationEndpoint": {
+                   "clickTrackingParams": "CKQHEMggGAIiEwj0uN2y1MeYAxUI2HsAHZ2EIh7KAQRHgv8G",
+                   "browseEndpoint": {
+                    "browseId": "UCR3uWqU0Dzg-T8sdQxVsWpQ",
+                    "browseEndpointContextSupportedConfigs": {
+                     "browseEndpointContextMusicConfig": {
+                      "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                     }
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "text": " • "
+                 },
+                 {
+                  "text": "Aşiq Olmusan",
+                  "navigationEndpoint": {
+                   "clickTrackingParams": "CKQHEMggGAIiEwj0uN2y1MeYAxUI2HsAHZ2EIh7KAQRHgv8G",
+                   "browseEndpoint": {
+                    "browseId": "MPREb_BzpnqFNda6g",
+                    "browseEndpointContextSupportedConfigs": {
+                     "browseEndpointContextMusicConfig": {
+                      "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                     }
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "text": " • "
+                 },
+                 {
+                  "text": "2022"
+                 }
+                ]
+               },
+               "lengthText": {
+                "runs": [
+                 {
+                  "text": "2:39"
+                 }
+                ],
+                "accessibility": {
+                 "accessibilityData": {
+                  "label": "2 minutes, 39 seconds"
+                 }
+                }
+               },
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://yt3.googleusercontent.com/OYUsd44LmSsWWsoC4_TImZbl_cYeecryi9OWs6VBIDYmpAjOhES2ZTkxT-zRykJqGUczwF-FDSw8BTuz8w=w60-h60-l90-rj",
+                  "width": 60,
+                  "height": 60
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/OYUsd44LmSsWWsoC4_TImZbl_cYeecryi9OWs6VBIDYmpAjOhES2ZTkxT-zRykJqGUczwF-FDSw8BTuz8w=w120-h120-l90-rj",
+                  "width": 120,
+                  "height": 120
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/OYUsd44LmSsWWsoC4_TImZbl_cYeecryi9OWs6VBIDYmpAjOhES2ZTkxT-zRykJqGUczwF-FDSw8BTuz8w=w180-h180-l90-rj",
+                  "width": 180,
+                  "height": 180
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/OYUsd44LmSsWWsoC4_TImZbl_cYeecryi9OWs6VBIDYmpAjOhES2ZTkxT-zRykJqGUczwF-FDSw8BTuz8w=w226-h226-l90-rj",
+                  "width": 226,
+                  "height": 226
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/OYUsd44LmSsWWsoC4_TImZbl_cYeecryi9OWs6VBIDYmpAjOhES2ZTkxT-zRykJqGUczwF-FDSw8BTuz8w=w302-h302-l90-rj",
+                  "width": 302,
+                  "height": 302
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/OYUsd44LmSsWWsoC4_TImZbl_cYeecryi9OWs6VBIDYmpAjOhES2ZTkxT-zRykJqGUczwF-FDSw8BTuz8w=w544-h544-l90-rj",
+                  "width": 544,
+                  "height": 544
+                 }
+                ]
+               }
+              }
+             },
+             {
+              "playlistPanelVideoRenderer": {
+               "videoId": "vzVnrzKzpt4",
+               "title": {
+                "runs": [
+                 {
+                  "text": "Qısqanıram"
+                 }
+                ]
+               },
+               "longBylineText": {
+                "runs": [
+                 {
+                  "text": "Nur Ceferli",
+                  "navigationEndpoint": {
+                   "clickTrackingParams": "CJEHEMggGAMiEwj0uN2y1MeYAxUI2HsAHZ2EIh7KAQRHgv8G",
+                   "browseEndpoint": {
+                    "browseId": "UC27nCsdtV4TNe6i4TQyxZ4Q",
+                    "browseEndpointContextSupportedConfigs": {
+                     "browseEndpointContextMusicConfig": {
+                      "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                     }
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "text": " • "
+                 },
+                 {
+                  "text": "Qısqanıram",
+                  "navigationEndpoint": {
+                   "clickTrackingParams": "CJEHEMggGAMiEwj0uN2y1MeYAxUI2HsAHZ2EIh7KAQRHgv8G",
+                   "browseEndpoint": {
+                    "browseId": "MPREb_u5LQEKyPXHU",
+                    "browseEndpointContextSupportedConfigs": {
+                     "browseEndpointContextMusicConfig": {
+                      "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                     }
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "text": " • "
+                 },
+                 {
+                  "text": "2025"
+                 }
+                ]
+               },
+               "lengthText": {
+                "runs": [
+                 {
+                  "text": "2:32"
+                 }
+                ],
+                "accessibility": {
+                 "accessibilityData": {
+                  "label": "2 minutes, 32 seconds"
+                 }
+                }
+               },
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://yt3.googleusercontent.com/eMvlATXJQA0ecxMBXpK4qwLMuhNwwBMbPohYTiW0hu6PBG6SpYVS1W-X7kZCH0s8b-A2QGVMBlcVSm8c=w60-h60-l90-rj",
+                  "width": 60,
+                  "height": 60
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/eMvlATXJQA0ecxMBXpK4qwLMuhNwwBMbPohYTiW0hu6PBG6SpYVS1W-X7kZCH0s8b-A2QGVMBlcVSm8c=w120-h120-l90-rj",
+                  "width": 120,
+                  "height": 120
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/eMvlATXJQA0ecxMBXpK4qwLMuhNwwBMbPohYTiW0hu6PBG6SpYVS1W-X7kZCH0s8b-A2QGVMBlcVSm8c=w180-h180-l90-rj",
+                  "width": 180,
+                  "height": 180
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/eMvlATXJQA0ecxMBXpK4qwLMuhNwwBMbPohYTiW0hu6PBG6SpYVS1W-X7kZCH0s8b-A2QGVMBlcVSm8c=w226-h226-l90-rj",
+                  "width": 226,
+                  "height": 226
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/eMvlATXJQA0ecxMBXpK4qwLMuhNwwBMbPohYTiW0hu6PBG6SpYVS1W-X7kZCH0s8b-A2QGVMBlcVSm8c=w302-h302-l90-rj",
+                  "width": 302,
+                  "height": 302
+                 },
+                 {
+                  "url": "https://yt3.googleusercontent.com/eMvlATXJQA0ecxMBXpK4qwLMuhNwwBMbPohYTiW0hu6PBG6SpYVS1W-X7kZCH0s8b-A2QGVMBlcVSm8c=w544-h544-l90-rj",
+                  "width": 544,
+                  "height": 544
+                 }
+                ]
+               }
+              }
+             },
+             {
+              "automixPreviewVideoRenderer": {
+               "content": {}
+              }
+             }
+            ]
+           }
+          }
+         }
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -7,9 +7,9 @@ ThemeData appTheme() => ThemeData(
       colorScheme: ColorScheme.fromSeed(
         seedColor: accent,
         brightness: Brightness.dark,
-        surface: const Color(0xFF121212),
+        surface: Colors.black,
       ),
-      scaffoldBackgroundColor: const Color(0xFF121212),
+      scaffoldBackgroundColor: Colors.black,
     );
 
 String formatDuration(Duration? d) {

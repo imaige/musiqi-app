@@ -8,10 +8,11 @@ import 'tv_resolver.dart';
 
 typedef SearchApi = Future<Map<String, dynamic>> Function(String query);
 typedef StreamResolver = Future<ResolvedStream> Function(String id);
+typedef NextApi = Future<Map<String, dynamic>> Function(String videoId);
 
 /// YouTube Music search (songs) + YouTube audio streams via the TV client.
 class YoutubeSource implements MusicSource {
-  YoutubeSource({required this.searchApi, required this.resolver, this.onClose});
+  YoutubeSource({required this.searchApi, required this.resolver, this.nextApi, this.onClose});
 
   /// Real source. [solver] runs the EJS challenge solver; [config] gives
   /// the TV client constants.
@@ -33,6 +34,7 @@ class YoutubeSource implements MusicSource {
     );
     return YoutubeSource(
       searchApi: (q) => ytmSearchRequest(dio, q),
+      nextApi: (id) => ytmNextRequest(dio, id),
       resolver: tv.resolve,
       onClose: dio.close,
     );
@@ -40,6 +42,7 @@ class YoutubeSource implements MusicSource {
 
   final SearchApi searchApi;
   final StreamResolver resolver;
+  final NextApi? nextApi;
   final void Function()? onClose;
 
   @override
@@ -52,14 +55,21 @@ class YoutubeSource implements MusicSource {
   @override
   Future<ResolvedStream> resolveStream(String id) => resolver(id);
 
+  @override
+  Future<List<Track>> related(String id) async {
+    final api = nextApi;
+    if (api == null) return const [];
+    return parseYtmNext(await api(id), seed: id);
+  }
+
   void close() => onClose?.call();
 }
 
 const _songsParam = 'EgWKAQIIAWoMEA4QChADEAQQCRAF';
 
-Future<Map<String, dynamic>> ytmSearchRequest(Dio dio, String q) async {
+Future<Map<String, dynamic>> _ytmPost(Dio dio, String endpoint, Map<String, dynamic> body) async {
   final res = await dio.post<Map<String, dynamic>>(
-    'https://music.youtube.com/youtubei/v1/search?prettyPrint=false',
+    'https://music.youtube.com/youtubei/v1/$endpoint?prettyPrint=false',
     options: Options(headers: {
       'Origin': 'https://music.youtube.com',
       'User-Agent':
@@ -69,12 +79,18 @@ Future<Map<String, dynamic>> ytmSearchRequest(Dio dio, String q) async {
       'context': {
         'client': {'clientName': 'WEB_REMIX', 'clientVersion': '1.20241127.01.00', 'hl': 'en'}
       },
-      'query': q,
-      'params': _songsParam,
+      ...body,
     },
   );
   return res.data ?? {};
 }
+
+Future<Map<String, dynamic>> ytmSearchRequest(Dio dio, String q) =>
+    _ytmPost(dio, 'search', {'query': q, 'params': _songsParam});
+
+/// The song's radio ("up next"), as YouTube Music's player queue shows it.
+Future<Map<String, dynamic>> ytmNextRequest(Dio dio, String id) =>
+    _ytmPost(dio, 'next', {'videoId': id, 'playlistId': 'RDAMVM$id', 'isAudioOnly': true});
 
 final _durationRe = RegExp(r'^\d{1,2}(:\d{2}){1,2}$');
 
@@ -114,27 +130,62 @@ Track? _parseItem(dynamic r) {
 
   final segments = runs(1).map((e) => e['text'] as String).join().split(' • ');
   final artist = segments.isNotEmpty ? segments.first.trim() : '';
-  Duration? duration;
   final last = segments.isNotEmpty ? segments.last.trim() : '';
-  if (_durationRe.hasMatch(last)) {
-    final p = last.split(':').map(int.parse).toList();
-    duration = p.length == 3
-        ? Duration(hours: p[0], minutes: p[1], seconds: p[2])
-        : Duration(minutes: p[0], seconds: p[1]);
-  }
-
-  final thumbs = (r['thumbnail']?['musicThumbnailRenderer']?['thumbnail']?['thumbnails']
-          as List?) ??
-      const [];
-  var thumb = thumbs.isEmpty ? '' : thumbs.last['url'] as String;
-  thumb = thumb.replaceFirst(RegExp(r'=w\d+-h\d+'), '=w544-h544');
 
   return Track(
     id: id,
     source: 'yt',
     title: titleRuns[0]['text'] as String,
     artist: artist,
-    duration: duration,
-    thumbUrl: thumb,
+    duration: _parseDuration(last),
+    thumbUrl: _bigThumb(r['thumbnail']?['musicThumbnailRenderer']?['thumbnail']?['thumbnails']),
   );
+}
+
+Duration? _parseDuration(String s) {
+  if (!_durationRe.hasMatch(s)) return null;
+  final p = s.split(':').map(int.parse).toList();
+  return p.length == 3
+      ? Duration(hours: p[0], minutes: p[1], seconds: p[2])
+      : Duration(minutes: p[0], seconds: p[1]);
+}
+
+String _bigThumb(dynamic thumbs) {
+  final l = thumbs is List ? thumbs : const [];
+  final url = l.isEmpty ? '' : l.last['url'] as String;
+  return url.replaceFirst(RegExp(r'=w\d+-h\d+'), '=w544-h544');
+}
+
+/// Parses a YouTube Music "next" response (the song radio) into tracks,
+/// leaving out [seed] itself. Unknown shapes yield an empty list.
+List<Track> parseYtmNext(Map<String, dynamic> body, {required String seed}) {
+  final out = <Track>[];
+  try {
+    final items = (body['contents']?['singleColumnMusicWatchNextResultsRenderer']?['tabbedRenderer']
+                ?['watchNextTabbedResultsRenderer']?['tabs']?[0]?['tabRenderer']?['content']
+            ?['musicQueueRenderer']?['content']?['playlistPanelRenderer']?['contents'] as List?) ??
+        const [];
+    for (final it in items) {
+      final r = it['playlistPanelVideoRenderer'];
+      if (r == null) continue;
+      final id = r['videoId'];
+      final title = r['title']?['runs']?[0]?['text'];
+      if (id is! String || id == seed || title is! String) continue;
+      final byline = ((r['longBylineText']?['runs'] as List?) ?? const [])
+          .map((e) => e['text'] as String)
+          .join()
+          .split(' • ');
+      out.add(Track(
+        id: id,
+        source: 'yt',
+        title: title,
+        artist: byline.first.trim(),
+        duration: _parseDuration((r['lengthText']?['runs']?[0]?['text'] as String?) ?? ''),
+        thumbUrl: _bigThumb(r['thumbnail']?['thumbnails']),
+      ));
+    }
+  } catch (_) {
+    return out;
+  }
+  return out;
 }

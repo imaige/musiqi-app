@@ -69,6 +69,7 @@ class PlayerController {
     bool? loading,
     bool? shuffle,
     PlayRepeat? repeat,
+    bool? autoplay,
     String? error,
     String? errorDetail,
     bool clearError = false,
@@ -80,6 +81,7 @@ class PlayerController {
         loading: loading ?? _s.loading,
         shuffle: shuffle ?? _s.shuffle,
         repeat: repeat ?? _s.repeat,
+        autoplay: autoplay ?? _s.autoplay,
         error: clearError ? null : (error ?? _s.error),
         errorDetail: clearError ? null : (errorDetail ?? _s.errorDetail),
       );
@@ -145,6 +147,8 @@ class PlayerController {
 
   void setRepeat(PlayRepeat m) => _emit(_copy(repeat: m));
 
+  void setAutoplay(bool on) => _emit(_copy(autoplay: on));
+
   Future<void> play() async {
     final cur = current;
     if (cur == null) return;
@@ -202,7 +206,30 @@ class PlayerController {
     onTrackStarted?.call(cur);
     await backend.play();
     _emit(_copy(playing: true, loading: false));
-    unawaited(_prefetchNext());
+    unawaited(_extendThenPrefetch(cur, token));
+  }
+
+  /// When the last queued song starts, append its radio (songs not yet
+  /// queued) so playback goes on, then resolve the next streams early.
+  Future<void> _extendThenPrefetch(Track cur, int token) async {
+    if (_s.autoplay && _s.repeat == PlayRepeat.off && _s.index == _s.queue.length - 1) {
+      try {
+        final more = await source.related(cur.id).timeout(resolveTimeout);
+        if (token != _loadToken) return;
+        final have = _s.queue.toSet();
+        final add = [
+          for (final t in more)
+            if (have.add(t)) t
+        ];
+        if (add.isNotEmpty) {
+          _original = [..._original, ...add];
+          _emit(_copy(queue: [..._s.queue, ...add]));
+        }
+      } catch (_) {
+        // no radio (offline, YouTube change): the queue just ends
+      }
+    }
+    await _prefetchNext();
   }
 
   /// How many upcoming tracks get their stream resolved ahead.

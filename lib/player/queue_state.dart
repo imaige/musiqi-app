@@ -10,6 +10,7 @@ class QueueState {
     this.loading = false,
     this.shuffle = false,
     this.repeat = PlayRepeat.off,
+    this.autoplay = true,
     this.error,
     this.errorDetail,
   });
@@ -20,6 +21,9 @@ class QueueState {
   final bool loading;
   final bool shuffle;
   final PlayRepeat repeat;
+
+  /// When the queue runs out, keep going with similar songs.
+  final bool autoplay;
   final String? error;
 
   /// Short technical cause of [error], shown small for remote debugging.

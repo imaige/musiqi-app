@@ -70,6 +70,37 @@ void main() {
     });
   });
 
+  group('related', () {
+    final next = jsonDecode(File('test/fixtures/ytm_next.json').readAsStringSync())
+        as Map<String, dynamic>;
+
+    test('related_maps_up_next_without_seed', () async {
+      final ids = <String>[];
+      final src = YoutubeSource(
+          searchApi: (q) async => fixture,
+          resolver: _resolver,
+          nextApi: (id) async {
+            ids.add(id);
+            return next;
+          });
+      final r = await src.related('M6QL8kT4DGY');
+      expect(ids, ['M6QL8kT4DGY']);
+      expect(r, hasLength(3), reason: 'seed and non-video rows dropped');
+      expect(r.first.id, '-uKb4l_P-YI');
+      expect(r.first.title, 'Tərki-Dünya');
+      expect(r.first.artist, 'Miri Yusif');
+      expect(r.first.duration, const Duration(minutes: 3, seconds: 36));
+      expect(r.first.thumbUrl, contains('w544-h544'));
+    });
+
+    test('related_unknown_shape_is_empty', () async {
+      final src = YoutubeSource(
+          searchApi: (q) async => fixture, resolver: _resolver, nextApi: (id) async => {'x': 1});
+      expect(await src.related('a'), isEmpty);
+      expect(parseYtmNext(const {}, seed: 'a'), isEmpty);
+    });
+  });
+
   test('expiry_uses_url_param_when_sooner', () {
     final now = DateTime(2026, 12, 9, 12);
     final soon = now.add(const Duration(minutes: 20));

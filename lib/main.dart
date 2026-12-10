@@ -12,6 +12,7 @@ import 'data/library_repo.dart';
 import 'download/download_service.dart';
 import 'l10n/strings.dart';
 import 'library/providers.dart';
+import 'lyrics/lyrics.dart';
 import 'player/player_setup.dart';
 import 'source/ejs_solver.dart';
 import 'source/providers.dart';
@@ -39,11 +40,16 @@ Future<void> main() async {
   );
   final cache = StreamCache();
   final repo = await LibraryRepo.open(AppDb.open(), basePath: docs.path);
+  final lyrics = LyricsService(getJson: _getJson, cacheDir: Directory('${docs.path}/lyrics'));
   final controller = await setupPlayer(
     source: source,
     cache: cache,
     localPathFor: repo.localPathFor,
-    onTrackStarted: repo.addHistory,
+    onTrackStarted: (t) {
+      repo.addHistory(t);
+      // fetched while online, so the lyrics also show offline later
+      unawaited(lyrics.forTrack(t));
+    },
   );
   final downloads = DownloadService(
     repo: repo,
@@ -60,6 +66,7 @@ Future<void> main() async {
       libraryRepoProvider.overrideWithValue(repo),
       downloadServiceProvider.overrideWithValue(downloads),
       trackActionsProvider.overrideWithValue(const LibraryTrackActions()),
+      lyricsServiceProvider.overrideWithValue(lyrics),
     ],
     child: const MusiqiApp(),
   ));
@@ -72,6 +79,17 @@ Future<String?> _pagesFile(String name) async {
     receiveTimeout: const Duration(seconds: 15),
     responseType: ResponseType.plain,
   )).get<String>('https://imaige.github.io/musiqi-app/yt/$name');
+  return r.statusCode == 200 ? r.data : null;
+}
+
+final _lyricsDio = Dio(BaseOptions(
+  connectTimeout: const Duration(seconds: 8),
+  receiveTimeout: const Duration(seconds: 12),
+  validateStatus: (s) => s != null && s < 500,
+));
+
+Future<Object?> _getJson(Uri url) async {
+  final r = await _lyricsDio.getUri<Object?>(url);
   return r.statusCode == 200 ? r.data : null;
 }
 

@@ -50,6 +50,14 @@ void main() {
     expect(h.first.id, '204');
   });
 
+  test('most_played_by_count_then_recent', () async {
+    for (final id in ['1', '2', '1', '3', '1', '2', '4']) {
+      await repo.addHistory(t(id));
+    }
+    final top = await repo.watchMostPlayed(limit: 3).first;
+    expect(top.map((e) => e.id), ['1', '2', '4'], reason: '4 and 3 tie at 1 play, 4 is newer');
+  });
+
   test('downloads_index', () async {
     expect(repo.localPathFor(t('1')), isNull);
     await repo.markDownloaded(t('1'), 'C:/m/yt_1.m4a', 'C:/a/yt_1.jpg');

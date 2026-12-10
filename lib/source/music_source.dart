@@ -31,4 +31,7 @@ class SourceUnavailableException implements Exception {
 abstract class MusicSource {
   Future<List<Track>> search(String query);
   Future<ResolvedStream> resolveStream(String id);
+
+  /// Songs similar to [id] for autoplay ("up next" radio), without [id].
+  Future<List<Track>> related(String id);
 }
